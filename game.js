@@ -11,7 +11,8 @@ const gameState = {
     currentPlayer: 0,
     diceRoll: 0,
     gameEnded: false,
-    turnCount: 0
+    turnCount: 0,
+    logEntries: [] // Store structured log entries for table and CSV
 };
 
 // Game constants
@@ -202,42 +203,84 @@ function updateBoard() {
 }
 
 // Log action
-function logAction(message) {
-    const log = document.getElementById('action-log');
-    log.innerHTML += `<div>${message}</div>`;
-    log.scrollTop = log.scrollHeight;
+// Tabular log: expanded fields for full reproduction
+function logAction({
+    playerId, roll, action, from, to, detail, pointsChange, bankBalance,
+    tradeWith, tradeOldRole, tradeNewRole,
+    purchaseItem, purchaseCost, purchaseOptimal,
+    forfeit, skip, extra
+}) {
+    // Store entry for CSV
+    gameState.logEntries.push({
+        playerId, roll, action, from, to, detail, pointsChange, bankBalance,
+        tradeWith, tradeOldRole, tradeNewRole,
+        purchaseItem, purchaseCost, purchaseOptimal,
+        forfeit, skip, extra
+    });
+    // Add row to table
+    const logTable = document.getElementById('action-log-table');
+    if (logTable) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${playerId !== undefined ? playerId + 1 : ''}</td>
+            <td>${roll !== undefined ? roll : ''}</td>
+            <td>${action || ''}</td>
+            <td>${from !== undefined ? from : ''}</td>
+            <td>${to !== undefined ? to : ''}</td>
+            <td>${detail || ''}</td>
+            <td>${pointsChange !== undefined ? pointsChange : ''}</td>
+            <td>${bankBalance !== undefined ? bankBalance : ''}</td>
+            <td>${tradeWith !== undefined ? tradeWith : ''}</td>
+            <td>${tradeOldRole !== undefined ? tradeOldRole : ''}</td>
+            <td>${tradeNewRole !== undefined ? tradeNewRole : ''}</td>
+            <td>${purchaseItem !== undefined ? purchaseItem : ''}</td>
+            <td>${purchaseCost !== undefined ? purchaseCost : ''}</td>
+            <td>${purchaseOptimal !== undefined ? purchaseOptimal : ''}</td>
+            <td>${forfeit !== undefined ? forfeit : ''}</td>
+            <td>${skip !== undefined ? skip : ''}</td>
+            <td>${extra !== undefined ? extra : ''}</td>
+        `;
+        logTable.appendChild(row);
+        // Auto-scroll to bottom (for table inside scrollable div)
+        if (logTable.parentElement && logTable.parentElement.scrollHeight > 0) {
+            logTable.parentElement.scrollTop = logTable.parentElement.scrollHeight;
+        } else {
+            logTable.scrollTop = logTable.scrollHeight;
+        }
+    }
 }
 
 // Roll dice
 function rollDice() {
     if (gameState.gameEnded) return;
-    
     const diceRoll = Math.floor(Math.random() * 6) + 1;
     gameState.diceRoll = diceRoll;
     document.getElementById('dice').textContent = diceRoll;
-    
     // Move player
     const player = gameState.players[gameState.currentPlayer];
     const oldPosition = player.position;
     player.position = (player.position + diceRoll) % 24;
-    
-    logAction(`${player.name} rolled ${diceRoll} and moved from space ${oldPosition} to space ${player.position}`);
-    
+    logAction({
+        playerId: player.id,
+        roll: diceRoll,
+        action: 'move',
+        from: oldPosition,
+        to: player.position,
+        detail: '',
+        pointsChange: '',
+        bankBalance: player.points
+    });
     // Handle space action
     handleSpaceAction(player);
-    
     updateBoard();
-    
     // Check for winner
     if (player.accomplishments.size === 4) {
         endGame(player);
         return;
     }
-    
     // Next player
     gameState.currentPlayer = (gameState.currentPlayer + 1) % 4;
     gameState.turnCount++;
-    
     updateBoard();
 }
 
@@ -250,26 +293,59 @@ function handleSpaceAction(player) {
         const card = actionCards[Math.floor(Math.random() * actionCards.length)];
         const points = card[player.role];
         if (points < 0 && player.points < Math.abs(points)) {
-            logAction(`${player.name} drew "${card.action}" but couldn't pay ${Math.abs(points)} points! Must perform a forfeit (dance, sing, tell a joke, etc).`);
+            logAction({
+                playerId: player.id,
+                roll: '',
+                action: 'action_card',
+                from: '',
+                to: '',
+                detail: `${card.action} (forfeit)`,
+                pointsChange: 0,
+                bankBalance: player.points
+            });
         } else {
             player.points += points;
-            logAction(`${player.name} drew "${card.action}" and ${points >= 0 ? 'gained' : 'lost'} ${Math.abs(points)} points`);
+            logAction({
+                playerId: player.id,
+                roll: '',
+                action: 'action_card',
+                from: '',
+                to: '',
+                detail: card.action,
+                pointsChange: points,
+                bankBalance: player.points
+            });
         }
-        
     } else if (spaceType.includes('_income')) {
         const incomeRole = spaceType.split('_')[0];
         if (incomeRole === player.role) {
             player.points += 500;
             if (player.points < 0) player.points = 0;
-            logAction(`${player.name} landed on their income space and gained 500 points!`);
+            logAction({
+                playerId: player.id,
+                roll: '',
+                action: 'income',
+                from: '',
+                to: '',
+                detail: `${incomeRole} income`,
+                pointsChange: 500,
+                bankBalance: player.points
+            });
         } else {
-            logAction(`${player.name} landed on ${incomeRole} income space (no bonus)`);
+            logAction({
+                playerId: player.id,
+                roll: '',
+                action: 'income',
+                from: '',
+                to: '',
+                detail: `${incomeRole} income (no bonus)`,
+                pointsChange: 0,
+                bankBalance: player.points
+            });
         }
-        
     } else if (spaceType === 'trade') {
         // Show trade modal
         showTradeModal(player);
-        
     } else if (accomplishments.includes(spaceType)) {
         // Check if can buy accomplishment
         if (!player.accomplishments.has(spaceType)) {
@@ -277,13 +353,30 @@ function handleSpaceAction(player) {
             if (player.points >= cost) {
                 showPurchaseModal(player, spaceType, cost);
             } else {
-                logAction(`${player.name} can't afford ${spaceType} (costs ${cost}, has ${player.points})`);
+                logAction({
+                    playerId: player.id,
+                    roll: '',
+                    action: 'purchase',
+                    from: '',
+                    to: '',
+                    detail: `Can't afford ${spaceType} (costs ${cost}, has ${player.points})`,
+                    pointsChange: 0,
+                    bankBalance: player.points
+                });
             }
         } else {
-            logAction(`${player.name} already owns ${spaceType}`);
+            logAction({
+                playerId: player.id,
+                roll: '',
+                action: 'purchase',
+                from: '',
+                to: '',
+                detail: `Already owns ${spaceType}`,
+                pointsChange: 0,
+                bankBalance: player.points
+            });
         }
     }
-    
     // Handle social security tax
     handleSocialSecurityTax(player);
 }
@@ -297,7 +390,6 @@ function handleSocialSecurityTax(player) {
     if (playersOnSpace.length > 0) {
         const roleHierarchy = { boomer: 0, genX: 1, millennial: 2, genZ: 3 };
         let totalTax = 0;
-        
         playersOnSpace.forEach(otherPlayer => {
             const distance = roleHierarchy[otherPlayer.role] - roleHierarchy[player.role];
             if (distance > 0) {
@@ -306,15 +398,41 @@ function handleSocialSecurityTax(player) {
                     player.points -= tax;
                     otherPlayer.points += tax;
                     totalTax += tax;
-                    logAction(`${player.name} paid ${tax} social security tax to ${otherPlayer.name}`);
+                    logAction({
+                        playerId: player.id,
+                        roll: '',
+                        action: 'tax',
+                        from: '',
+                        to: '',
+                        detail: `Paid ${tax} to ${otherPlayer.name}`,
+                        pointsChange: -tax,
+                        bankBalance: player.points
+                    });
                 } else {
-                    logAction(`${player.name} couldn't pay ${tax} social security tax to ${otherPlayer.name}! Must perform a forfeit (dance, sing, tell a joke, etc).`);
+                    logAction({
+                        playerId: player.id,
+                        roll: '',
+                        action: 'tax',
+                        from: '',
+                        to: '',
+                        detail: `Couldn't pay ${tax} to ${otherPlayer.name} (forfeit)`,
+                        pointsChange: 0,
+                        bankBalance: player.points
+                    });
                 }
             }
         });
-        
         if (totalTax === 0) {
-            logAction(`${player.name} landed with other players but paid no social security tax`);
+            logAction({
+                playerId: player.id,
+                roll: '',
+                action: 'tax',
+                from: '',
+                to: '',
+                detail: `Landed with other players but paid no social security tax`,
+                pointsChange: 0,
+                bankBalance: player.points
+            });
         }
     }
 }
@@ -355,7 +473,19 @@ function executeTrade(newRole) {
     player.points += 500;
     if (player.points < 0) player.points = 0;
     player.trades++;
-    logAction(`${player.name} swapped roles with ${otherPlayer.name}. ${player.name} is now ${player.role}, ${otherPlayer.name} is now ${otherPlayer.role}. ${player.name} gained 500 points!`);
+        logAction({
+            playerId: player.id,
+            roll: '',
+            action: 'trade',
+            from: '',
+            to: '',
+            detail: `Swapped roles with ${otherPlayer.name}. Now ${player.role}. Gained 500 points!`,
+            pointsChange: 500,
+            bankBalance: player.points,
+            tradeWith: otherPlayer.name,
+            tradeOldRole: oldRole,
+            tradeNewRole: otherOldRole
+        });
     // Remove modal
     document.getElementById('board-center-display').style.display = 'none';
     updateBoard();
@@ -364,8 +494,16 @@ function executeTrade(newRole) {
 // Skip trade
 function skipTrade() {
     const player = gameState.players[gameState.currentPlayer];
-    logAction(`${player.name} chose not to trade`);
-    
+    logAction({
+        playerId: player.id,
+        roll: '',
+        action: 'trade',
+        from: '',
+        to: '',
+        detail: `Chose not to trade`,
+        pointsChange: 0,
+        bankBalance: player.points
+    });
     // Remove modal
     document.getElementById('board-center-display').style.display = 'none';
 }
@@ -407,13 +545,26 @@ function executePurchase(accomplishment, cost) {
     player.points -= cost;
     if (player.points < 0) player.points = 0;
     player.accomplishments.add(accomplishment);
-    
-    logAction(`${player.name} bought ${accomplishment} for ${cost} points! (${4 - player.accomplishments.size} remaining)`);
-    
+    // Check if this is optimal price
+    const allCosts = generations.map(role => accomplishmentCosts[role][accomplishment]);
+    const minCost = Math.min(...allCosts);
+    const isOptimal = cost === minCost;
+    logAction({
+        playerId: player.id,
+        roll: '',
+        action: 'purchase',
+        from: '',
+        to: '',
+        detail: `Bought ${accomplishment} for ${cost} points (${4 - player.accomplishments.size} remaining)`,
+        pointsChange: -cost,
+        bankBalance: player.points,
+        purchaseItem: accomplishment,
+        purchaseCost: cost,
+        purchaseOptimal: isOptimal ? 'Yes' : 'No'
+    });
     // Remove modal
     document.getElementById('board-center-display').style.display = 'none';
     updateBoard();
-    
     // Check for winner
     if (player.accomplishments.size === 4) {
         setTimeout(() => endGame(player), 500);
@@ -423,8 +574,16 @@ function executePurchase(accomplishment, cost) {
 // Skip purchase
 function skipPurchase() {
     const player = gameState.players[gameState.currentPlayer];
-    logAction(`${player.name} chose not to buy`);
-    
+    logAction({
+        playerId: player.id,
+        roll: '',
+        action: 'purchase',
+        from: '',
+        to: '',
+        detail: `Chose not to buy`,
+        pointsChange: 0,
+        bankBalance: player.points
+    });
     // Remove modal
     document.getElementById('board-center-display').style.display = 'none';
 }
@@ -483,9 +642,22 @@ function resetGame() {
     gameState.turnCount = 0;
     
     document.getElementById('dice').textContent = '?';
-    document.getElementById('action-log').innerHTML = 'Game started! Each player begins with 2000 points.';
+    // Reset log table
+    const logTable = document.getElementById('action-log-table');
+    if (logTable) {
+        logTable.innerHTML = `<tr>
+            <th>Player</th>
+            <th>Roll</th>
+            <th>Action</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Card/Detail</th>
+            <th>Points Change</th>
+            <th>Bank Balance</th>
+        </tr>`;
+    }
+    gameState.logEntries = [];
     document.getElementById('board-center-display').style.display = 'none';
-    
     updateBoard();
 }
 
