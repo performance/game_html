@@ -1,3 +1,77 @@
+/* Title row and config panel integration */
+.title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 900px;
+    margin: 0 auto 20px auto;
+    gap: 24px;
+}
+#game-title {
+    flex: 1;
+    text-align: center;
+    font-size: 2em;
+    font-weight: bold;
+    color: #222;
+}
+#config-panel {
+    min-width: 420px;
+    margin: 0;
+}
+#config-panel fieldset {
+    background: #f9f9f9;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    padding: 10px;
+}
+#config-panel label {
+    font-size: 1em;
+}
+#config-panel input[type="number"] {
+    font-size: 1em;
+    padding: 2px 6px;
+    width: 80px;
+}
+#config-panel button {
+    font-size: 1em;
+    padding: 4px 12px;
+    border-radius: 4px;
+    background: #007bff;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+}
+#config-panel button:hover {
+    background: #0056b3;
+}
+/* Config panel styles */
+#config-panel {
+    max-width: 800px;
+    margin: 0 auto 20px auto;
+}
+#config-panel fieldset {
+    background: #f9f9f9;
+    border-radius: 6px;
+}
+#config-panel label {
+    font-size: 1em;
+}
+#config-panel input[type="number"] {
+    font-size: 1em;
+    padding: 2px 6px;
+}
+#config-panel button {
+    font-size: 1em;
+    padding: 4px 12px;
+    border-radius: 4px;
+    background: #007bff;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+}
+#config-panel button:hover {
+    background: #0056b3;
+}
 body {
     font-family: Arial, sans-serif;
     margin: 0;

@@ -1,12 +1,19 @@
 // Game state
 let autoPlayInterval = null;
 let autoPlayActive = false;
+// Configurable values
+let config = {
+    initialPurse: 2000,
+    incomeAmount: 500,
+    tradeBonus: 500
+};
+
 const gameState = {
     players: [
-        { id: 0, name: "Player 1", role: "boomer", position: 0, points: 2000, accomplishments: new Set(), trades: 0 },
-        { id: 1, name: "Player 2", role: "genX", position: 6, points: 2000, accomplishments: new Set(), trades: 0 },
-        { id: 2, name: "Player 3", role: "millennial", position: 12, points: 2000, accomplishments: new Set(), trades: 0 },
-        { id: 3, name: "Player 4", role: "genZ", position: 18, points: 2000, accomplishments: new Set(), trades: 0 }
+        { id: 0, name: "Player 1", role: "boomer", position: 0, points: config.initialPurse, accomplishments: new Set(), trades: 0 },
+        { id: 1, name: "Player 2", role: "genX", position: 6, points: config.initialPurse, accomplishments: new Set(), trades: 0 },
+        { id: 2, name: "Player 3", role: "millennial", position: 12, points: config.initialPurse, accomplishments: new Set(), trades: 0 },
+        { id: 3, name: "Player 4", role: "genZ", position: 18, points: config.initialPurse, accomplishments: new Set(), trades: 0 }
     ],
     currentPlayer: 0,
     diceRoll: 0,
@@ -328,7 +335,7 @@ function handleSpaceAction(player) {
     } else if (spaceType.includes('_income')) {
         const incomeRole = spaceType.split('_')[0];
         if (incomeRole === player.role) {
-            player.points += 500;
+            player.points += config.incomeAmount;
             if (player.points < 0) player.points = 0;
             logAction({
                 playerId: player.id,
@@ -337,7 +344,7 @@ function handleSpaceAction(player) {
                 from: '',
                 to: '',
                 detail: `${incomeRole} income`,
-                pointsChange: 500,
+                pointsChange: config.incomeAmount,
                 bankBalance: player.points
             });
         } else {
@@ -478,23 +485,23 @@ function executeTrade(newRole) {
     // Swap roles
     player.role = otherOldRole;
     otherPlayer.role = oldRole;
-    // Only the current player gains 500 points
-    player.points += 500;
+    // Only the current player gains trade bonus
+    player.points += config.tradeBonus;
     if (player.points < 0) player.points = 0;
     player.trades++;
-        logAction({
-            playerId: player.id,
-            roll: '',
-            action: 'trade',
-            from: '',
-            to: '',
-            detail: `Swapped roles with ${otherPlayer.name}. Now ${player.role}. Gained 500 points!`,
-            pointsChange: 500,
-            bankBalance: player.points,
-            tradeWith: otherPlayer.name,
-            tradeOldRole: oldRole,
-            tradeNewRole: otherOldRole
-        });
+    logAction({
+        playerId: player.id,
+        roll: '',
+        action: 'trade',
+        from: '',
+        to: '',
+        detail: `Swapped roles with ${otherPlayer.name}. Now ${player.role}. Gained ${config.tradeBonus} points!`,
+        pointsChange: config.tradeBonus,
+        bankBalance: player.points,
+        tradeWith: otherPlayer.name,
+        tradeOldRole: oldRole,
+        tradeNewRole: otherOldRole
+    });
     // Remove modal
     document.getElementById('board-center-display').style.display = 'none';
     updateBoard();
@@ -607,7 +614,7 @@ function endGame(winner) {
     const totalCost = Array.from(winner.accomplishments).reduce((sum, acc) => {
         return sum + accomplishmentCosts[winner.role][acc];
     }, 0);
-    const tradeBonus = winner.trades * 500;
+    const tradeBonus = winner.trades * config.tradeBonus;
     const netCost = totalCost - tradeBonus;
     const efficiency = ((2500 / netCost) * 100).toFixed(0);
     
@@ -640,7 +647,7 @@ function resetGame() {
     gameState.players.forEach((player, index) => {
         player.role = shuffledRoles[index];
         player.position = index * 6;
-        player.points = 2000;
+        player.points = config.initialPurse;
         player.accomplishments.clear();
         player.trades = 0;
     });
@@ -724,28 +731,6 @@ function autoPlay() {
                 modalHandled = true;
             } else if (tradeButton) {
                 const player = gameState.players[gameState.currentPlayer];
-                const neededAccomplishments = accomplishments.filter(acc => !player.accomplishments.has(acc));
-                if (neededAccomplishments.length > 0) {
-                    let bestRole = 'boomer';
-                    let minCost = Infinity;
-                    neededAccomplishments.forEach(acc => {
-                        generations.forEach(role => {
-                            if (role !== player.role && accomplishmentCosts[role][acc] < minCost) {
-                                minCost = accomplishmentCosts[role][acc];
-                                bestRole = role;
-                            }
-                        });
-                    });
-                    const bestButton = boardCenter.querySelector(`[onclick="executeTrade('${bestRole}')"]`);
-                    if (bestButton) {
-                        bestButton.click();
-                    } else {
-                        tradeButton.click();
-                    }
-                } else {
-                    boardCenter.querySelector('.btn[onclick="skipTrade()"]').click();
-                }
-                modalHandled = true;
             }
         }
         // If no modal was handled, always roll dice
