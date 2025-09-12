@@ -363,36 +363,41 @@ function handleSpaceAction(player) {
         // Show trade modal
         showTradeModal(player);
     } else if (accomplishments.includes(spaceType)) {
-        // Check if can buy accomplishment
-        if (!player.accomplishments.has(spaceType)) {
-            const cost = accomplishmentCosts[player.role][spaceType];
-            if (player.points >= cost) {
-                showPurchaseModal(player, spaceType, cost);
-            } else {
-                logAction({
-                    playerId: player.id,
-                    roll: '',
-                    action: 'purchase',
-                    from: '',
-                    to: '',
-                    detail: `Can't afford ${spaceType} (costs ${cost}, has ${player.points})`,
-                    pointsChange: 0,
-                    bankBalance: player.points
-                });
-            }
-        } else {
+        // New rule: allow purchase of any accomplishment
+        const available = accomplishments.filter(acc => !player.accomplishments.has(acc));
+        if (available.length === 0) {
             logAction({
                 playerId: player.id,
                 roll: '',
                 action: 'purchase',
                 from: '',
                 to: '',
-                detail: `Already owns ${spaceType}`,
+                detail: `Already owns all accomplishments`,
                 pointsChange: 0,
                 bankBalance: player.points
             });
+            return;
         }
+        // Show modal to select which accomplishment to buy
+        showMultiPurchaseModal(player, available);
     }
+// Modal for multi-accomplishment purchase
+function showMultiPurchaseModal(player, available) {
+    const boardCenter = document.getElementById('board-center-display');
+    let optionsHtml = available.map(acc => {
+        const cost = accomplishmentCosts[player.role][acc];
+        return `<button class="btn btn-success" onclick="executePurchase('${acc}', ${cost})">${acc.charAt(0).toUpperCase() + acc.slice(1)} (${cost})</button>`;
+    }).join(' ');
+    boardCenter.innerHTML = `
+        <div class="center-display-content">
+            <h2>🏆 Buy Accomplishment</h2>
+            <p>${player.name}, choose an accomplishment to buy (if you can afford it):</p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin:20px 0;">${optionsHtml}</div>
+            <button class="btn" onclick="skipPurchase()" style="background:#ccc;">Skip</button>
+        </div>
+    `;
+    boardCenter.style.display = 'flex';
+}
     // Handle social security tax
     handleSocialSecurityTax(player);
 }
@@ -844,6 +849,17 @@ document.getElementById('reset-game').addEventListener('click', () => {
 
 // Initialize game
 initializeBoard();
+
+// Config panel logic
+document.getElementById('config-apply').addEventListener('click', function() {
+    const purse = parseInt(document.getElementById('config-initial-purse').value);
+    const income = parseInt(document.getElementById('config-income-amount').value);
+    const trade = parseInt(document.getElementById('config-trade-bonus').value);
+    if (!isNaN(purse)) config.initialPurse = purse;
+    if (!isNaN(income)) config.incomeAmount = income;
+    if (!isNaN(trade)) config.tradeBonus = trade;
+    resetGame();
+});
 
 // Player name/strategy change handlers
 function setupPlayerConfigListeners() {
