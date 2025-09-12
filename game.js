@@ -10,10 +10,10 @@ let config = {
 
 const gameState = {
     players: [
-        { id: 0, name: "Player 1", role: "boomer", position: 0, points: config.initialPurse, accomplishments: new Set(), trades: 0 },
-        { id: 1, name: "Player 2", role: "genX", position: 6, points: config.initialPurse, accomplishments: new Set(), trades: 0 },
-        { id: 2, name: "Player 3", role: "millennial", position: 12, points: config.initialPurse, accomplishments: new Set(), trades: 0 },
-        { id: 3, name: "Player 4", role: "genZ", position: 18, points: config.initialPurse, accomplishments: new Set(), trades: 0 }
+        { id: 0, name: "Player 1", role: "boomer", position: 0, points: config.initialPurse, accomplishments: new Set(), trades: 0, strategy: "human" },
+        { id: 1, name: "Player 2", role: "genX", position: 6, points: config.initialPurse, accomplishments: new Set(), trades: 0, strategy: "human" },
+        { id: 2, name: "Player 3", role: "millennial", position: 12, points: config.initialPurse, accomplishments: new Set(), trades: 0, strategy: "human" },
+        { id: 3, name: "Player 4", role: "genZ", position: 18, points: config.initialPurse, accomplishments: new Set(), trades: 0, strategy: "human" }
     ],
     currentPlayer: 0,
     diceRoll: 0,
@@ -715,22 +715,113 @@ function autoPlay() {
             document.getElementById('auto-play').textContent = 'Auto Play';
             return;
         }
-        // Try to auto-resolve any modal actions first
+        // AI logic for current player
+        const player = gameState.players[gameState.currentPlayer];
+        const strategy = player.strategy || 'human';
         const boardCenter = document.getElementById('board-center-display');
         let modalHandled = false;
         if (boardCenter && boardCenter.style.display === 'flex') {
-            // Auto-buy if optimal price, skip if not
+            // Purchase modal
             const buyButton = boardCenter.querySelector('.btn-success');
             const skipButton = boardCenter.querySelector('.btn[onclick="skipPurchase()"]');
-            const tradeButton = boardCenter.querySelector('.btn-primary[onclick*="executeTrade"]');
-            if (buyButton && boardCenter.innerHTML.includes('OPTIMAL PRICE')) {
-                buyButton.click();
-                modalHandled = true;
-            } else if (skipButton) {
-                skipButton.click();
-                modalHandled = true;
-            } else if (tradeButton) {
-                const player = gameState.players[gameState.currentPlayer];
+            if (buyButton || skipButton) {
+                if (buyButton && boardCenter.innerHTML.includes('OPTIMAL PRICE')) {
+                    // All AI strategies buy if optimal
+                    buyButton.click();
+                    modalHandled = true;
+                } else if (buyButton) {
+                    if (strategy === 'greedy') {
+                        // Greedy always buys if possible
+                        buyButton.click();
+                        modalHandled = true;
+                    } else if (strategy === 'cautious') {
+                        // Cautious never buys unless optimal
+                        skipButton.click();
+                        modalHandled = true;
+                    } else if (strategy === 'random') {
+                        // Random: 50% chance to buy
+                        if (Math.random() < 0.5) {
+                            buyButton.click();
+                        } else {
+                            skipButton.click();
+                        }
+                        modalHandled = true;
+                    } else if (strategy === 'optimal') {
+                        // Optimal: buy if player has enough points for all remaining accomplishments
+                        const remaining = 4 - player.accomplishments.size;
+                        let minTotal = 0;
+                        for (const acc of accomplishments) {
+                            if (!player.accomplishments.has(acc)) {
+                                minTotal += accomplishmentCosts[player.role][acc];
+                            }
+                        }
+                        if (player.points - minTotal >= 0) {
+                            buyButton.click();
+                        } else {
+                            skipButton.click();
+                        }
+                        modalHandled = true;
+                    } else {
+                        // Human or unknown: skip
+                        skipButton.click();
+                        modalHandled = true;
+                    }
+                } else if (skipButton) {
+                    skipButton.click();
+                    modalHandled = true;
+                }
+            }
+            // Trade modal
+            const tradeButtons = Array.from(boardCenter.querySelectorAll('.btn-primary[onclick*="executeTrade"]'));
+            const skipTradeButton = boardCenter.querySelector('.btn[onclick="skipTrade()"]');
+            if (tradeButtons.length > 0 || skipTradeButton) {
+                if (strategy === 'greedy') {
+                    // Greedy: always trade with first available
+                    tradeButtons[0]?.click();
+                    modalHandled = true;
+                } else if (strategy === 'cautious') {
+                    // Cautious: never trade
+                    skipTradeButton?.click();
+                    modalHandled = true;
+                } else if (strategy === 'random') {
+                    // Random: 50% chance to trade
+                    if (Math.random() < 0.5 && tradeButtons.length > 0) {
+                        tradeButtons[Math.floor(Math.random() * tradeButtons.length)].click();
+                    } else {
+                        skipTradeButton?.click();
+                    }
+                    modalHandled = true;
+                } else if (strategy === 'optimal') {
+                    // Optimal: trade if it would lower total cost for remaining accomplishments
+                    let bestTradeIdx = -1;
+                    let bestSavings = 0;
+                    for (let i = 0; i < tradeButtons.length; i++) {
+                        const otherId = parseInt(tradeButtons[i].getAttribute('onclick').match(/\d+/)[0]);
+                        const otherRole = gameState.players[otherId].role;
+                        let savings = 0;
+                        for (const acc of accomplishments) {
+                            if (!player.accomplishments.has(acc)) {
+                                const currentCost = accomplishmentCosts[player.role][acc];
+                                const newCost = accomplishmentCosts[otherRole][acc];
+                                savings += currentCost - newCost;
+                            }
+                        }
+                        if (savings > bestSavings) {
+                            bestSavings = savings;
+                            bestTradeIdx = i;
+                        }
+                    }
+                    if (bestTradeIdx >= 0 && bestSavings > 0) {
+                        tradeButtons[bestTradeIdx].click();
+                    } else {
+                        skipTradeButton?.click();
+                    }
+                    modalHandled = true;
+                } else {
+                    // Human or unknown: skip
+                    skipTradeButton?.click();
+                    modalHandled = true;
+                }
             }
         }
         // If no modal was handled, always roll dice
@@ -753,3 +844,30 @@ document.getElementById('reset-game').addEventListener('click', () => {
 
 // Initialize game
 initializeBoard();
+
+// Player name/strategy change handlers
+function setupPlayerConfigListeners() {
+    document.querySelectorAll('.player-name-input').forEach(input => {
+        input.addEventListener('change', function() {
+            const idx = parseInt(this.getAttribute('data-player'));
+            gameState.players[idx].name = this.value;
+            updateBoard();
+        });
+    });
+    document.querySelectorAll('.player-strategy-select').forEach(select => {
+        select.addEventListener('change', function() {
+            const idx = parseInt(this.getAttribute('data-player'));
+            gameState.players[idx].strategy = this.value;
+        });
+    });
+}
+
+// Call after board and panels are rendered
+setupPlayerConfigListeners();
+
+// Also call after every updateBoard (since panels may be re-rendered)
+const _updateBoard = updateBoard;
+updateBoard = function() {
+    _updateBoard.apply(this, arguments);
+    setupPlayerConfigListeners();
+};
