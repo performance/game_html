@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="game.css">
+
+    <title>Generations Board Game</title>
+  
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1 class="game-title">🎯 GENERATIONS</h1>
+            <p>Race to collect all 4 accomplishments! Trade roles strategically to get the best prices.</p>
+        </div>
+        
+        <div class="game-layout">
+            <!-- Left Player Panels -->
+            <div class="left-panels">
+                <div class="player-panel" id="player-0">
+                    <div class="player-info">
+                        <div class="player-name">Player 1</div>
+                        <div class="player-role role-boomer">Boomer</div>
+                    </div>
+                    <div class="player-stats">
+                        <div class="stat-item">
+                            <span>💰 Points:</span>
+                            <span class="points">2000</span>
+                        </div>
+                        <div class="stat-item">
+                            <span>🔄 Trades:</span>
+                            <span class="trades">0</span>
+                        </div>
+                    </div>
+                    <div class="accomplishments">
+                        <strong>Accomplishments:</strong>
+                        <div class="accomplishment-grid">
+                            <div class="accomplishment house">🏠 House</div>
+                            <div class="accomplishment outfit">👔 Outfit</div>
+                            <div class="accomplishment dating">💕 Dating</div>
+                            <div class="accomplishment influencer">📱 Influencer</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="player-panel" id="player-1">
+                    <div class="player-info">
+                        <div class="player-name">Player 2</div>
+                        <div class="player-role role-genX">Gen X</div>
+                    </div>
+                    <div class="player-stats">
+                        <div class="stat-item">
+                            <span>💰 Points:</span>
+                            <span class="points">2000</span>
+                        </div>
+                        <div class="stat-item">
+                            <span>🔄 Trades:</span>
+                            <span class="trades">0</span>
+                        </div>
+                    </div>
+                    <div class="accomplishments">
+                        <strong>Accomplishments:</strong>
+                        <div class="accomplishment-grid">
+                            <div class="accomplishment house">🏠 House</div>
+                            <div class="accomplishment outfit">👔 Outfit</div>
+                            <div class="accomplishment dating">💕 Dating</div>
+                            <div class="accomplishment influencer">📱 Influencer</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Game Board -->
+            <div class="board-container">
+                <div class="board" id="game-board"></div>
+                <div id="board-center-display"></div>
+            </div>
+            
+            <!-- Right Player Panels -->
+            <div class="right-panels">
+                <div class="player-panel" id="player-2">
+                    <div class="player-info">
+                        <div class="player-name">Player 3</div>
+                        <div class="player-role role-millennial">Millennial</div>
+                    </div>
+                    <div class="player-stats">
+                        <div class="stat-item">
+                            <span>💰 Points:</span>
+                            <span class="points">2000</span>
+                        </div>
+                        <div class="stat-item">
+                            <span>🔄 Trades:</span>
+                            <span class="trades">0</span>
+                        </div>
+                    </div>
+                    <div class="accomplishments">
+                        <strong>Accomplishments:</strong>
+                        <div class="accomplishment-grid">
+                            <div class="accomplishment house">🏠 House</div>
+                            <div class="accomplishment outfit">👔 Outfit</div>
+                            <div class="accomplishment dating">💕 Dating</div>
+                            <div class="accomplishment influencer">📱 Influencer</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="player-panel" id="player-3">
+                    <div class="player-info">
+                        <div class="player-name">Player 4</div>
+                        <div class="player-role role-genZ">Gen Z</div>
+                    </div>
+                    <div class="player-stats">
+                        <div class="stat-item">
+                            <span>💰 Points:</span>
+                            <span class="points">2000</span>
+                        </div>
+                        <div class="stat-item">
+                            <span>🔄 Trades:</span>
+                            <span class="trades">0</span>
+                        </div>
+                    </div>
+                    <div class="accomplishments">
+                        <strong>Accomplishments:</strong>
+                        <div class="accomplishment-grid">
+                            <div class="accomplishment house">🏠 House</div>
+                            <div class="accomplishment outfit">👔 Outfit</div>
+                            <div class="accomplishment dating">💕 Dating</div>
+                            <div class="accomplishment influencer">📱 Influencer</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Controls -->
+            <div class="controls">
+                <div class="dice-container">
+                    <div class="dice" id="dice">?</div>
+                    <button class="btn btn-primary" id="roll-btn">Roll Dice</button>
+                </div>
+                
+                <div class="game-info">
+                    <div class="turn-info" id="turn-info">Player 1's Turn</div>
+                    <div class="action-log" id="action-log">
+                        Game started! Each player begins with 2000 points.
+                    </div>
+                </div>
+                
+                <div>
+                    <button class="btn btn-success" id="auto-play">Auto Play</button>
+                    <button class="btn btn-primary" id="reset-game">New Game</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="game.js"></script>
+</body>
+</html>
