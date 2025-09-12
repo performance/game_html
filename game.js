@@ -1,4 +1,6 @@
 // Game state
+let autoPlayInterval = null;
+let autoPlayActive = false;
 const gameState = {
     players: [
         { id: 0, name: "Player 1", role: "boomer", position: 0, points: 2000, accomplishments: new Set(), trades: 0 },
@@ -158,7 +160,9 @@ function updateBoard() {
         const panel = document.getElementById(`player-${player.id}`);
         panel.querySelector('.player-role').textContent = player.role.charAt(0).toUpperCase() + player.role.slice(1);
         panel.querySelector('.player-role').className = `player-role role-${player.role}`;
-        panel.querySelector('.points').textContent = player.points;
+    // Ensure points never negative
+    if (player.points < 0) player.points = 0;
+    panel.querySelector('.points').textContent = player.points;
         panel.querySelector('.trades').textContent = player.trades;
         
         // Update accomplishments
@@ -245,13 +249,18 @@ function handleSpaceAction(player) {
         // Draw action card
         const card = actionCards[Math.floor(Math.random() * actionCards.length)];
         const points = card[player.role];
-        player.points += points;
-        logAction(`${player.name} drew "${card.action}" and ${points >= 0 ? 'gained' : 'lost'} ${Math.abs(points)} points`);
+        if (points < 0 && player.points < Math.abs(points)) {
+            logAction(`${player.name} drew "${card.action}" but couldn't pay ${Math.abs(points)} points! Must perform a forfeit (dance, sing, tell a joke, etc).`);
+        } else {
+            player.points += points;
+            logAction(`${player.name} drew "${card.action}" and ${points >= 0 ? 'gained' : 'lost'} ${Math.abs(points)} points`);
+        }
         
     } else if (spaceType.includes('_income')) {
         const incomeRole = spaceType.split('_')[0];
         if (incomeRole === player.role) {
             player.points += 500;
+            if (player.points < 0) player.points = 0;
             logAction(`${player.name} landed on their income space and gained 500 points!`);
         } else {
             logAction(`${player.name} landed on ${incomeRole} income space (no bonus)`);
@@ -298,6 +307,8 @@ function handleSocialSecurityTax(player) {
                     otherPlayer.points += tax;
                     totalTax += tax;
                     logAction(`${player.name} paid ${tax} social security tax to ${otherPlayer.name}`);
+                } else {
+                    logAction(`${player.name} couldn't pay ${tax} social security tax to ${otherPlayer.name}! Must perform a forfeit (dance, sing, tell a joke, etc).`);
                 }
             }
         });
@@ -311,16 +322,16 @@ function handleSocialSecurityTax(player) {
 // Show trade modal
 function showTradeModal(player) {
     const boardCenter = document.getElementById('board-center-display');
-    const roles = ['boomer', 'genX', 'millennial', 'genZ'].filter(r => r !== player.role);
-    
+    // Offer to swap roles with another player
+    const otherPlayers = gameState.players.filter(p => p.id !== player.id);
     boardCenter.innerHTML = `
         <div class="center-display-content">
-            <h2>🔄 Trade Role</h2>
-            <p>${player.name}, choose your new role and gain 500 points!</p>
+            <h2>🔄 Trade Roles</h2>
+            <p>${player.name}, choose a player to swap roles with. Both players gain 500 points!</p>
             <div style="display: flex; gap: 10px; justify-content: center; margin: 20px 0;">
-                ${roles.map(role => `
-                    <button class="btn btn-primary" onclick="executeTrade('${role}')">
-                        ${role.charAt(0).toUpperCase() + role.slice(1)}
+                ${otherPlayers.map(p => `
+                    <button class="btn btn-primary" onclick="executeTrade(${p.id})">
+                        ${p.name} (${p.role.charAt(0).toUpperCase() + p.role.slice(1)})
                     </button>
                 `).join('')}
             </div>
@@ -332,14 +343,19 @@ function showTradeModal(player) {
 
 // Execute trade
 function executeTrade(newRole) {
+    // newRole is actually the id of the player to swap with
     const player = gameState.players[gameState.currentPlayer];
+    const otherPlayer = gameState.players[newRole];
     const oldRole = player.role;
-    player.role = newRole;
+    const otherOldRole = otherPlayer.role;
+    // Swap roles
+    player.role = otherOldRole;
+    otherPlayer.role = oldRole;
+    // Only the current player gains 500 points
     player.points += 500;
+    if (player.points < 0) player.points = 0;
     player.trades++;
-    
-    logAction(`${player.name} traded from ${oldRole} to ${newRole} and gained 500 points!`);
-    
+    logAction(`${player.name} swapped roles with ${otherPlayer.name}. ${player.name} is now ${player.role}, ${otherPlayer.name} is now ${otherPlayer.role}. ${player.name} gained 500 points!`);
     // Remove modal
     document.getElementById('board-center-display').style.display = 'none';
     updateBoard();
@@ -389,6 +405,7 @@ function showPurchaseModal(player, accomplishment, cost) {
 function executePurchase(accomplishment, cost) {
     const player = gameState.players[gameState.currentPlayer];
     player.points -= cost;
+    if (player.points < 0) player.points = 0;
     player.accomplishments.add(accomplishment);
     
     logAction(`${player.name} bought ${accomplishment} for ${cost} points! (${4 - player.accomplishments.size} remaining)`);
@@ -450,8 +467,10 @@ function endGame(winner) {
 
 // Reset game
 function resetGame() {
+    // Assign unique roles randomly to each player
+    const shuffledRoles = generations.slice().sort(() => Math.random() - 0.5);
     gameState.players.forEach((player, index) => {
-        player.role = generations[index];
+        player.role = shuffledRoles[index];
         player.position = index * 6;
         player.points = 2000;
         player.accomplishments.clear();
@@ -472,36 +491,49 @@ function resetGame() {
 
 // Auto play
 function autoPlay() {
+    if (autoPlayActive) {
+        // Already running, so pause/stop
+        autoPlayActive = false;
+        if (autoPlayInterval) clearInterval(autoPlayInterval);
+        autoPlayInterval = null;
+        document.getElementById('auto-play').textContent = 'Auto Play';
+        logAction('Auto Play paused.');
+        return;
+    }
     if (gameState.gameEnded) return;
-    
-    const interval = setInterval(() => {
-        if (gameState.gameEnded) {
-            clearInterval(interval);
+    autoPlayActive = true;
+    document.getElementById('auto-play').textContent = 'Pause Auto Play';
+    // Immediately roll dice if possible
+    setTimeout(() => {
+        const boardCenter = document.getElementById('board-center-display');
+        if (!gameState.gameEnded && autoPlayActive && boardCenter.style.display !== 'flex') {
+            rollDice();
+        }
+    }, 100);
+    autoPlayInterval = setInterval(() => {
+        if (gameState.gameEnded || !autoPlayActive) {
+            clearInterval(autoPlayInterval);
+            autoPlayInterval = null;
+            autoPlayActive = false;
+            document.getElementById('auto-play').textContent = 'Auto Play';
             return;
         }
-        
-        // Auto-dismiss any modals with optimal choices
         const boardCenter = document.getElementById('board-center-display');
         if (boardCenter.style.display === 'flex') {
             // Auto-buy if optimal price, skip if not
             const buyButton = boardCenter.querySelector('.btn-success');
             const skipButton = boardCenter.querySelector('.btn[onclick="skipPurchase()"]');
             const tradeButton = boardCenter.querySelector('.btn-primary[onclick*="executeTrade"]');
-            
             if (buyButton && boardCenter.innerHTML.includes('OPTIMAL PRICE')) {
                 buyButton.click();
             } else if (skipButton) {
                 skipButton.click();
             } else if (tradeButton) {
-                // Choose trade based on needed accomplishments
                 const player = gameState.players[gameState.currentPlayer];
                 const neededAccomplishments = accomplishments.filter(acc => !player.accomplishments.has(acc));
-                
                 if (neededAccomplishments.length > 0) {
-                    // Find best role for cheapest needed accomplishment
                     let bestRole = 'boomer';
                     let minCost = Infinity;
-                    
                     neededAccomplishments.forEach(acc => {
                         generations.forEach(role => {
                             if (role !== player.role && accomplishmentCosts[role][acc] < minCost) {
@@ -510,8 +542,6 @@ function autoPlay() {
                             }
                         });
                     });
-                    
-                    // Click the button for the best role
                     const bestButton = boardCenter.querySelector(`[onclick="executeTrade('${bestRole}')"]`);
                     if (bestButton) {
                         bestButton.click();
@@ -519,22 +549,27 @@ function autoPlay() {
                         tradeButton.click();
                     }
                 } else {
-                    // Skip trade if no accomplishments needed
                     boardCenter.querySelector('.btn[onclick="skipTrade()"]').click();
                 }
             }
-            
             return;
         }
-        
-        rollDice();
+        if (!gameState.gameEnded && autoPlayActive) {
+            rollDice();
+        }
     }, 1000);
 }
 
 // Event listeners
 document.getElementById('roll-btn').addEventListener('click', rollDice);
 document.getElementById('auto-play').addEventListener('click', autoPlay);
-document.getElementById('reset-game').addEventListener('click', resetGame);
+document.getElementById('reset-game').addEventListener('click', () => {
+    if (autoPlayInterval) clearInterval(autoPlayInterval);
+    autoPlayInterval = null;
+    autoPlayActive = false;
+    document.getElementById('auto-play').textContent = 'Auto Play';
+    resetGame();
+});
 
 // Initialize game
 initializeBoard();
