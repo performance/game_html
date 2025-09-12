@@ -11,8 +11,9 @@ const gameState = {
     currentPlayer: 0,
     diceRoll: 0,
     gameEnded: false,
-    turnCount: 0,
-    logEntries: [] // Store structured log entries for table and CSV
+    turnCount: 1, // Start at turn 1
+    logEntries: [], // Store structured log entries for table and CSV
+    serialNo: 1 // Serial number for log entries in current turn
 };
 
 // Game constants
@@ -211,7 +212,9 @@ function logAction({
     forfeit, skip, extra
 }) {
     // Store entry for CSV
+    const serial = `${gameState.turnCount}.${gameState.serialNo}`;
     gameState.logEntries.push({
+        serial,
         playerId, roll, action, from, to, detail, pointsChange, bankBalance,
         tradeWith, tradeOldRole, tradeNewRole,
         purchaseItem, purchaseCost, purchaseOptimal,
@@ -222,6 +225,7 @@ function logAction({
     if (logTable) {
         const row = document.createElement('tr');
         row.innerHTML = `
+            <td>${serial}</td>
             <td>${playerId !== undefined ? playerId + 1 : ''}</td>
             <td>${roll !== undefined ? roll : ''}</td>
             <td>${action || ''}</td>
@@ -280,7 +284,12 @@ function rollDice() {
     }
     // Next player
     gameState.currentPlayer = (gameState.currentPlayer + 1) % 4;
-    gameState.turnCount++;
+    gameState.serialNo++;
+    // If all players have played, increment turn number and reset serialNo
+    if (gameState.currentPlayer === 0) {
+        gameState.turnCount++;
+        gameState.serialNo = 1;
+    }
     updateBoard();
 }
 
@@ -639,13 +648,14 @@ function resetGame() {
     gameState.currentPlayer = 0;
     gameState.diceRoll = 0;
     gameState.gameEnded = false;
-    gameState.turnCount = 0;
-    
+    gameState.turnCount = 1;
+    gameState.serialNo = 1;
     document.getElementById('dice').textContent = '?';
     // Reset log table
     const logTable = document.getElementById('action-log-table');
     if (logTable) {
         logTable.innerHTML = `<tr>
+            <th>Turn.Serial</th>
             <th>Player</th>
             <th>Roll</th>
             <th>Action</th>
@@ -654,6 +664,15 @@ function resetGame() {
             <th>Card/Detail</th>
             <th>Points Change</th>
             <th>Bank Balance</th>
+            <th>Trade With</th>
+            <th>Trade Old Role</th>
+            <th>Trade New Role</th>
+            <th>Purchase Item</th>
+            <th>Purchase Cost</th>
+            <th>Purchase Optimal</th>
+            <th>Forfeit</th>
+            <th>Skip</th>
+            <th>Extra</th>
         </tr>`;
     }
     gameState.logEntries = [];
