@@ -675,10 +675,9 @@ function autoPlay() {
     if (gameState.gameEnded) return;
     autoPlayActive = true;
     document.getElementById('auto-play').textContent = 'Pause Auto Play';
-    // Immediately roll dice if possible
+    // Immediately roll dice regardless of board center modal state
     setTimeout(() => {
-        const boardCenter = document.getElementById('board-center-display');
-        if (!gameState.gameEnded && autoPlayActive && boardCenter.style.display !== 'flex') {
+        if (!gameState.gameEnded && autoPlayActive) {
             rollDice();
         }
     }, 100);
@@ -690,16 +689,20 @@ function autoPlay() {
             document.getElementById('auto-play').textContent = 'Auto Play';
             return;
         }
+        // Try to auto-resolve any modal actions first
         const boardCenter = document.getElementById('board-center-display');
-        if (boardCenter.style.display === 'flex') {
+        let modalHandled = false;
+        if (boardCenter && boardCenter.style.display === 'flex') {
             // Auto-buy if optimal price, skip if not
             const buyButton = boardCenter.querySelector('.btn-success');
             const skipButton = boardCenter.querySelector('.btn[onclick="skipPurchase()"]');
             const tradeButton = boardCenter.querySelector('.btn-primary[onclick*="executeTrade"]');
             if (buyButton && boardCenter.innerHTML.includes('OPTIMAL PRICE')) {
                 buyButton.click();
+                modalHandled = true;
             } else if (skipButton) {
                 skipButton.click();
+                modalHandled = true;
             } else if (tradeButton) {
                 const player = gameState.players[gameState.currentPlayer];
                 const neededAccomplishments = accomplishments.filter(acc => !player.accomplishments.has(acc));
@@ -723,10 +726,11 @@ function autoPlay() {
                 } else {
                     boardCenter.querySelector('.btn[onclick="skipTrade()"]').click();
                 }
+                modalHandled = true;
             }
-            return;
         }
-        if (!gameState.gameEnded && autoPlayActive) {
+        // If no modal was handled, always roll dice
+        if (!modalHandled && !gameState.gameEnded && autoPlayActive) {
             rollDice();
         }
     }, 1000);
