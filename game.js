@@ -10,10 +10,10 @@ let config = {
 
 const gameState = {
     players: [
-        { id: 0, name: "Player 1", role: "boomer", position: 0, points: config.initialPurse, accomplishments: new Set(), trades: 0, strategy: "human" },
-        { id: 1, name: "Player 2", role: "genX", position: 6, points: config.initialPurse, accomplishments: new Set(), trades: 0, strategy: "human" },
-        { id: 2, name: "Player 3", role: "millennial", position: 12, points: config.initialPurse, accomplishments: new Set(), trades: 0, strategy: "human" },
-        { id: 3, name: "Player 4", role: "genZ", position: 18, points: config.initialPurse, accomplishments: new Set(), trades: 0, strategy: "human" }
+        { id: 0, name: "P0", role: "boomer", position: 0, points: config.initialPurse, accomplishments: new Set(), trades: 0, strategy: "human", active: true },
+        { id: 1, name: "P1", role: "genX", position: 6, points: config.initialPurse, accomplishments: new Set(), trades: 0, strategy: "human", active: true },
+        { id: 2, name: "P2", role: "millennial", position: 12, points: config.initialPurse, accomplishments: new Set(), trades: 0, strategy: "human", active: true },
+        { id: 3, name: "P3", role: "genZ", position: 18, points: config.initialPurse, accomplishments: new Set(), trades: 0, strategy: "human", active: true }
     ],
     currentPlayer: 0,
     diceRoll: 0,
@@ -42,6 +42,31 @@ const accomplishmentCosts = {
     millennial: { house: 2000, outfit: 5000, dating: 1000, influencer: 3500 },
     genZ: { house: 3500, outfit: 2000, dating: 5000, influencer: 1000 }
 };
+
+function cheapestRemainingAccomplishment(player) {
+    // 1. Get the costs for each accomplishment based on the player's role
+    const roleCosts = accomplishmentCosts[player.role];
+
+    // 2. Identify which accomplishments the player has not yet purchased
+    const remainingAccomplishments = Object.keys(roleCosts).filter(accomplishment => 
+        !player.accomplishments.has(accomplishment) // not purchased yet
+    );
+
+    // 3. Find the cheapest remaining accomplishment
+    let cheapestCost = Infinity;
+    let cheapestAccomplishment = null;
+
+    for (const accomplishment of remainingAccomplishments) {
+        const cost = roleCosts[accomplishment];
+        if (cost < cheapestCost) {
+            cheapestCost = cost;
+            cheapestAccomplishment = accomplishment;
+        }
+    }
+
+    // 4. Return the cheapest remaining accomplishment and its cost
+    return { accomplishment: cheapestAccomplishment, cost: cheapestCost };
+}
 
 // Sample action cards
 const actionCards = [
@@ -126,10 +151,10 @@ function initializeBoard() {
         } else if (spaceType === 'action') {
             content = '🎲 Action';
         } else if (spaceType === 'trade') {
-            content = '🔄 Trade<br/>+500 pts';
+            content = `🔄 Trade<br/>${config.tradeBonus} pts`;
         } else if (spaceType.includes('_income')) {
             const role = spaceType.split('_')[0];
-            content = `💰 ${role}<br/>Income<br/>500 pts`;
+            content = `💰 ${role}<br/>Income<br/>${config.incomeAmount} pts`;
         }
         
         space.innerHTML = `<div>${content}</div>${cost ? `<div class="space-cost">${cost}</div>` : ''}`;
@@ -149,18 +174,17 @@ function updateBoard() {
     // Clear all player tokens
     document.querySelectorAll('.player-token').forEach(token => token.remove());
     
-    // Add player tokens
+    // Add player tokens for active players only
     gameState.players.forEach(player => {
+        if (!player.active) return;
         const space = document.getElementById(`space-${player.position}`);
         const token = document.createElement('div');
         token.className = `player-token token-${player.role}`;
-        token.textContent = player.id + 1;
-        
+        token.textContent = player.id ;
         // Position multiple tokens
         const existingTokens = space.querySelectorAll('.player-token').length;
         token.style.left = `${5 + existingTokens * 25}px`;
         token.style.top = '5px';
-        
         space.appendChild(token);
     });
     
@@ -169,9 +193,9 @@ function updateBoard() {
         const panel = document.getElementById(`player-${player.id}`);
         panel.querySelector('.player-role').textContent = player.role.charAt(0).toUpperCase() + player.role.slice(1);
         panel.querySelector('.player-role').className = `player-role role-${player.role}`;
-    // Ensure points never negative
-    if (player.points < 0) player.points = 0;
-    panel.querySelector('.points').textContent = player.points;
+        // Ensure points never negative
+        if (player.points < 0) player.points = 0;
+        panel.querySelector('.points').textContent = player.points;
         panel.querySelector('.trades').textContent = player.trades;
         
         // Update accomplishments
@@ -189,6 +213,12 @@ function updateBoard() {
             panel.classList.add('current-player');
         } else {
             panel.classList.remove('current-player');
+        }
+        // Dim inactive player panels
+        if (!player.active) {
+            panel.classList.add('inactive-player');
+        } else {
+            panel.classList.remove('inactive-player');
         }
     });
     
@@ -262,15 +292,30 @@ function logAction({
 }
 
 // Roll dice
+function getNextActivePlayer(currentIdx) {
+    for (let i = 1; i <= 4; i++) {
+        const idx = (currentIdx + i) % 4;
+        if (gameState.players[idx].active) return idx;
+    }
+    return -1; // No active players
+}
+
 function rollDice() {
     if (gameState.gameEnded) return;
+    // Always set currentPlayer to next active if inactive
+
+    if (!gameState.players[gameState.currentPlayer].active) {
+        const nextIdx = getNextActivePlayer(gameState.currentPlayer);
+        if (nextIdx === -1) return; // No active players
+        gameState.currentPlayer = nextIdx;
+    }
     const diceRoll = Math.floor(Math.random() * 6) + 1;
     gameState.diceRoll = diceRoll;
     document.getElementById('dice').textContent = diceRoll;
     // Move player
     const player = gameState.players[gameState.currentPlayer];
     const oldPosition = player.position;
-    player.position = (player.position + diceRoll) % 24;
+    player.position = (oldPosition + diceRoll) % 24;
     logAction({
         playerId: player.id,
         roll: diceRoll,
@@ -289,15 +334,24 @@ function rollDice() {
         endGame(player);
         return;
     }
-    // Next player
-    gameState.currentPlayer = (gameState.currentPlayer + 1) % 4;
+    // Next player (skip inactive)
+    const next = getNextActivePlayer(gameState.currentPlayer);
+    if (next === -1) return; // No active players
+    gameState.currentPlayer = next;
     gameState.serialNo++;
-    // If all players have played, increment turn number and reset serialNo
-    if (gameState.currentPlayer === 0) {
+    // If all active players have played, increment turn number and reset serialNo
+    if (gameState.currentPlayer === getFirstActivePlayer()) {
         gameState.turnCount++;
         gameState.serialNo = 1;
     }
     updateBoard();
+}
+
+function getFirstActivePlayer() {
+    for (let i = 0; i < 4; i++) {
+        if (gameState.players[i].active) return i;
+    }
+    return 0;
 }
 
 // Handle space actions
@@ -363,7 +417,7 @@ function handleSpaceAction(player) {
         // Show trade modal
         showTradeModal(player);
     } else if (accomplishments.includes(spaceType)) {
-        // New rule: allow purchase of any accomplishment
+        // New rule: allow purchase of any unpurchased accomplishment
         const available = accomplishments.filter(acc => !player.accomplishments.has(acc));
         if (available.length === 0) {
             logAction({
@@ -379,28 +433,35 @@ function handleSpaceAction(player) {
             return;
         }
         // Show modal to select which accomplishment to buy
-        showMultiPurchaseModal(player, available);
+        const chepaest_acc = cheapestRemainingAccomplishment(player)
+        if ( player.points >= chepaest_acc.cost)
+           showMultiPurchaseModal(player, available);
     }
+}
 // Modal for multi-accomplishment purchase
 function showMultiPurchaseModal(player, available) {
     const boardCenter = document.getElementById('board-center-display');
     let optionsHtml = available.map(acc => {
         const cost = accomplishmentCosts[player.role][acc];
-        return `<button class="btn btn-success" onclick="executePurchase('${acc}', ${cost})">${acc.charAt(0).toUpperCase() + acc.slice(1)} (${cost})</button>`;
+        if ( player.points >= cost )
+            return `<button class="btn btn-success" onclick="executePurchase( ${player.id}, '${acc}', ${cost})">${acc.charAt(0).toUpperCase() + acc.slice(1)} (${cost})</button>`;
+        return '';
     }).join(' ');
     boardCenter.innerHTML = `
         <div class="center-display-content">
-            <h2>🏆 Buy Accomplishment</h2>
-            <p>${player.name}, choose an accomplishment to buy (if you can afford it):</p>
+            <h2>${player.name}, ${player.role} : 🏆 Buy Accomplishment</h2>
+            <p> choose an accomplishment to buy (if you can afford it):</p>
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin:20px 0;">${optionsHtml}</div>
             <button class="btn" onclick="skipPurchase()" style="background:#ccc;">Skip</button>
         </div>
     `;
     boardCenter.style.display = 'flex';
 }
-    // Handle social security tax
-    handleSocialSecurityTax(player);
-}
+
+// Temporarily remove SS Tax to help debugging.
+// // Handle social security tax
+// handleSocialSecurityTax(player);
+
 
 // Handle social security tax
 function handleSocialSecurityTax(player) {
@@ -465,12 +526,12 @@ function showTradeModal(player) {
     const otherPlayers = gameState.players.filter(p => p.id !== player.id);
     boardCenter.innerHTML = `
         <div class="center-display-content">
-            <h2>🔄 Trade Roles</h2>
-            <p>${player.name}, choose a player to swap roles with. Both players gain 500 points!</p>
+            <h2>${player.name},  id: ${player.id} ${player.role}: 🔄 Trade Roles</h2>
+            <p>Choose a player to swap roles with.  The player initiating the trade gains ${config.tradeBonus} points!</p>
             <div style="display: flex; gap: 10px; justify-content: center; margin: 20px 0;">
                 ${otherPlayers.map(p => `
-                    <button class="btn btn-primary" onclick="executeTrade(${p.id})">
-                        ${p.name} (${p.role.charAt(0).toUpperCase() + p.role.slice(1)})
+                    <button class="btn btn-primary" onclick="executeTrade(${player.id}, ${p.id})">
+                        ${p.name}:${p.id} (${p.role.charAt(0).toUpperCase() + p.role.slice(1)})
                     </button>
                 `).join('')}
             </div>
@@ -481,10 +542,10 @@ function showTradeModal(player) {
 }
 
 // Execute trade
-function executeTrade(newRole) {
+function executeTrade( player_id, other_player_id) {
     // newRole is actually the id of the player to swap with
-    const player = gameState.players[gameState.currentPlayer];
-    const otherPlayer = gameState.players[newRole];
+    const player = gameState.players[player_id];
+    const otherPlayer = gameState.players[other_player_id];
     const oldRole = player.role;
     const otherOldRole = otherPlayer.role;
     // Swap roles
@@ -529,40 +590,11 @@ function skipTrade() {
     document.getElementById('board-center-display').style.display = 'none';
 }
 
-// Show purchase modal
-function showPurchaseModal(player, accomplishment, cost) {
-    const boardCenter = document.getElementById('board-center-display');
-    
-    // Check if this is optimal price
-    const allCosts = generations.map(role => accomplishmentCosts[role][accomplishment]);
-    const minCost = Math.min(...allCosts);
-    const isOptimal = cost === minCost;
-    
-    boardCenter.innerHTML = `
-        <div class="center-display-content">
-            <h2>🏆 Buy ${accomplishment.charAt(0).toUpperCase() + accomplishment.slice(1)}</h2>
-            <p>${player.name}, you can buy this accomplishment for ${cost} points</p>
-            <p>You have ${player.points} points</p>
-            ${isOptimal ? 
-                '<p style="color: green; font-weight: bold;">✨ OPTIMAL PRICE! ✨</p>' : 
-                `<p style="color: orange;">⚠️ Not optimal (cheapest: ${minCost})</p>`
-            }
-            <div style="display: flex; gap: 10px; justify-content: center; margin: 20px 0;">
-                <button class="btn btn-success" onclick="executePurchase('${accomplishment}', ${cost})">
-                    Buy for ${cost}
-                </button>
-                <button class="btn" onclick="skipPurchase()" style="background: #ccc;">
-                    Skip
-                </button>
-            </div>
-        </div>
-    `;
-    boardCenter.style.display = 'flex';
-}
 
 // Execute purchase
-function executePurchase(accomplishment, cost) {
-    const player = gameState.players[gameState.currentPlayer];
+function executePurchase( player_id,  accomplishment, cost) {
+    console.log(` Executing purchase for player Id: ${player_id}`)
+    const player = gameState.players[player_id];
     player.points -= cost;
     if (player.points < 0) player.points = 0;
     player.accomplishments.add(accomplishment);
@@ -655,6 +687,7 @@ function resetGame() {
         player.points = config.initialPurse;
         player.accomplishments.clear();
         player.trades = 0;
+        player.active = true;
     });
     
     gameState.currentPlayer = 0;
@@ -704,6 +737,14 @@ function autoPlay() {
         return;
     }
     if (gameState.gameEnded) return;
+    // Check for at least one active player
+    const activePlayers = gameState.players.filter(p => p.active);
+    if (activePlayers.length === 0) {
+        alert('No players are marked as "Playing". Please enable at least one player to use Auto Play.');
+        return;
+    }
+    // Set currentPlayer to first active player
+    gameState.currentPlayer = getFirstActivePlayer();
     autoPlayActive = true;
     document.getElementById('auto-play').textContent = 'Pause Auto Play';
     // Immediately roll dice regardless of board center modal state
@@ -720,6 +761,18 @@ function autoPlay() {
             document.getElementById('auto-play').textContent = 'Auto Play';
             return;
         }
+        // Always set currentPlayer to next active if inactive
+        if (!gameState.players[gameState.currentPlayer].active) {
+            const nextIdx = getNextActivePlayer(gameState.currentPlayer);
+            if (nextIdx === -1) {
+                clearInterval(autoPlayInterval);
+                autoPlayInterval = null;
+                autoPlayActive = false;
+                document.getElementById('auto-play').textContent = 'Auto Play';
+                return;
+            }
+            gameState.currentPlayer = nextIdx;
+        }
         // AI logic for current player
         const player = gameState.players[gameState.currentPlayer];
         const strategy = player.strategy || 'human';
@@ -731,20 +784,16 @@ function autoPlay() {
             const skipButton = boardCenter.querySelector('.btn[onclick="skipPurchase()"]');
             if (buyButton || skipButton) {
                 if (buyButton && boardCenter.innerHTML.includes('OPTIMAL PRICE')) {
-                    // All AI strategies buy if optimal
                     buyButton.click();
                     modalHandled = true;
                 } else if (buyButton) {
                     if (strategy === 'greedy') {
-                        // Greedy always buys if possible
                         buyButton.click();
                         modalHandled = true;
                     } else if (strategy === 'cautious') {
-                        // Cautious never buys unless optimal
                         skipButton.click();
                         modalHandled = true;
                     } else if (strategy === 'random') {
-                        // Random: 50% chance to buy
                         if (Math.random() < 0.5) {
                             buyButton.click();
                         } else {
@@ -752,7 +801,6 @@ function autoPlay() {
                         }
                         modalHandled = true;
                     } else if (strategy === 'optimal') {
-                        // Optimal: buy if player has enough points for all remaining accomplishments
                         const remaining = 4 - player.accomplishments.size;
                         let minTotal = 0;
                         for (const acc of accomplishments) {
@@ -767,7 +815,6 @@ function autoPlay() {
                         }
                         modalHandled = true;
                     } else {
-                        // Human or unknown: skip
                         skipButton.click();
                         modalHandled = true;
                     }
@@ -781,15 +828,12 @@ function autoPlay() {
             const skipTradeButton = boardCenter.querySelector('.btn[onclick="skipTrade()"]');
             if (tradeButtons.length > 0 || skipTradeButton) {
                 if (strategy === 'greedy') {
-                    // Greedy: always trade with first available
                     tradeButtons[0]?.click();
                     modalHandled = true;
                 } else if (strategy === 'cautious') {
-                    // Cautious: never trade
                     skipTradeButton?.click();
                     modalHandled = true;
                 } else if (strategy === 'random') {
-                    // Random: 50% chance to trade
                     if (Math.random() < 0.5 && tradeButtons.length > 0) {
                         tradeButtons[Math.floor(Math.random() * tradeButtons.length)].click();
                     } else {
@@ -797,7 +841,6 @@ function autoPlay() {
                     }
                     modalHandled = true;
                 } else if (strategy === 'optimal') {
-                    // Optimal: trade if it would lower total cost for remaining accomplishments
                     let bestTradeIdx = -1;
                     let bestSavings = 0;
                     for (let i = 0; i < tradeButtons.length; i++) {
@@ -823,16 +866,25 @@ function autoPlay() {
                     }
                     modalHandled = true;
                 } else {
-                    // Human or unknown: skip
                     skipTradeButton?.click();
                     modalHandled = true;
                 }
             }
         }
-        // If no modal was handled, always roll dice
+        // If no modal was handled, always roll dice for active player
         if (!modalHandled && !gameState.gameEnded && autoPlayActive) {
             rollDice();
         }
+        // After rolling, set currentPlayer to next active
+        const nextIdx = getNextActivePlayer(gameState.currentPlayer);
+        if (nextIdx === -1) {
+            clearInterval(autoPlayInterval);
+            autoPlayInterval = null;
+            autoPlayActive = false;
+            document.getElementById('auto-play').textContent = 'Auto Play';
+            return;
+        }
+        gameState.currentPlayer = nextIdx;
     }, 1000);
 }
 
@@ -874,6 +926,12 @@ function setupPlayerConfigListeners() {
         select.addEventListener('change', function() {
             const idx = parseInt(this.getAttribute('data-player'));
             gameState.players[idx].strategy = this.value;
+        });
+    });
+    document.querySelectorAll('.player-active-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const idx = parseInt(this.getAttribute('data-player'));
+            gameState.players[idx].active = this.checked;
         });
     });
 }

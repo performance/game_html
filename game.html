@@ -31,13 +31,16 @@
                 <div class="player-panel" id="player-0">
                     <div class="player-info">
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <input type="text" class="player-name-input" data-player="0" value="Player 1" style="width:90px; font-size:1em;">
+                            <input type="text" class="player-name-input" data-player="0" value="Player 0" style="width:90px; font-size:1em;">
                             <select class="player-strategy-select" data-player="0" style="width:100px; font-size:1em;">
                                 <option value="human">Human</option>
                                 <option value="random">Random</option>
                                 <option value="greedy">Greedy</option>
                                 <option value="optimal">Optimal</option>
                             </select>
+                            <label style="margin-left:8px; font-size:0.95em;">
+                                <input type="checkbox" class="player-active-toggle" data-player="0" checked> Playing
+                            </label>
                         </div>
                         <div class="player-role role-boomer">Boomer</div>
                     </div>
@@ -65,13 +68,16 @@
                 <div class="player-panel" id="player-1">
                     <div class="player-info">
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <input type="text" class="player-name-input" data-player="1" value="Player 2" style="width:90px; font-size:1em;">
+                            <input type="text" class="player-name-input" data-player="1" value="Player 1" style="width:90px; font-size:1em;">
                             <select class="player-strategy-select" data-player="1" style="width:100px; font-size:1em;">
                                 <option value="human">Human</option>
                                 <option value="random">Random</option>
                                 <option value="greedy">Greedy</option>
                                 <option value="optimal">Optimal</option>
                             </select>
+                            <label style="margin-left:8px; font-size:0.95em;">
+                                <input type="checkbox" class="player-active-toggle" data-player="1" checked> Playing
+                            </label>
                         </div>
                         <div class="player-role role-genX">Gen X</div>
                     </div>
@@ -108,13 +114,16 @@
                 <div class="player-panel" id="player-2">
                     <div class="player-info">
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <input type="text" class="player-name-input" data-player="2" value="Player 3" style="width:90px; font-size:1em;">
+                            <input type="text" class="player-name-input" data-player="2" value="Player 2" style="width:90px; font-size:1em;">
                             <select class="player-strategy-select" data-player="2" style="width:100px; font-size:1em;">
                                 <option value="human">Human</option>
                                 <option value="random">Random</option>
                                 <option value="greedy">Greedy</option>
                                 <option value="optimal">Optimal</option>
                             </select>
+                            <label style="margin-left:8px; font-size:0.95em;">
+                                <input type="checkbox" class="player-active-toggle" data-player="2" checked> Playing
+                            </label>
                         </div>
                         <div class="player-role role-millennial">Millennial</div>
                     </div>
@@ -142,13 +151,16 @@
                 <div class="player-panel" id="player-3">
                     <div class="player-info">
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <input type="text" class="player-name-input" data-player="3" value="Player 4" style="width:90px; font-size:1em;">
+                            <input type="text" class="player-name-input" data-player="3" value="Player 3" style="width:90px; font-size:1em;">
                             <select class="player-strategy-select" data-player="3" style="width:100px; font-size:1em;">
                                 <option value="human">Human</option>
                                 <option value="random">Random</option>
                                 <option value="greedy">Greedy</option>
                                 <option value="optimal">Optimal</option>
                             </select>
+                            <label style="margin-left:8px; font-size:0.95em;">
+                                <input type="checkbox" class="player-active-toggle" data-player="3" checked> Playing
+                            </label>
                         </div>
                         <div class="player-role role-genZ">Gen Z</div>
                     </div>
@@ -182,7 +194,7 @@
                 </div>
                 
                 <div class="game-info">
-                    <div class="turn-info" id="turn-info">Player 1's Turn</div>
+                    <div class="turn-info" id="turn-info">Player 0's Turn</div>
                     <div class="action-log" id="action-log">
                         <table id="action-log-table" style="width:100%; margin-top:10px; border-collapse:collapse; background:#f9f9f9; border:1px solid #ccc; font-size:0.95em;">
                             <tr>
