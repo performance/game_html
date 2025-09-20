@@ -3,6 +3,14 @@ import { rollDice } from './gameLogic.js';
 import { logAction } from './ui.js';
 import { accomplishments, accomplishmentCosts } from './constants.js';
 
+function toggleControls(disabled) {
+    document.getElementById('roll-btn').disabled = disabled;
+    document.getElementById('config-apply').disabled = disabled;
+    document.querySelectorAll('.player-name-input').forEach(input => input.disabled = disabled);
+    document.querySelectorAll('.player-strategy-select').forEach(select => select.disabled = disabled);
+    document.querySelectorAll('.player-active-checkbox').forEach(checkbox => checkbox.disabled = disabled);
+}
+
 export function autoPlay() {
     if (autoPlayActive) {
         setAutoPlayActive(false);
@@ -10,6 +18,7 @@ export function autoPlay() {
         setAutoPlayInterval(null);
         document.getElementById('auto-play').textContent = 'Auto Play';
         logAction({ action: 'Auto Play paused.' });
+        toggleControls(false);
         return;
     }
 
@@ -21,6 +30,7 @@ export function autoPlay() {
 
     setAutoPlayActive(true);
     document.getElementById('auto-play').textContent = 'Pause Auto Play';
+    toggleControls(true);
 
     if (!getCurrentPlayer().active) {
         rollDice(); // This will advance to the next active player
@@ -32,6 +42,7 @@ export function autoPlay() {
             setAutoPlayInterval(null);
             setAutoPlayActive(false);
             document.getElementById('auto-play').textContent = 'Auto Play';
+            toggleControls(false);
             return;
         }
 
