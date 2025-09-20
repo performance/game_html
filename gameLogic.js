@@ -49,19 +49,22 @@ export function rollDice() {
         bankBalance: currentPlayer.points
     });
 
-    handleSpaceAction(currentPlayer);
+    const modalShown = handleSpaceAction(currentPlayer);
 
     if (currentPlayer.accomplishments.size === 4) {
         endGame(currentPlayer);
         return;
     }
 
-    // End of turn, advance to the next player
-    advanceTurn();
+    if (!modalShown) {
+        // End of turn, advance to the next player
+        advanceTurn();
+    }
 }
 
 export function handleSpaceAction(player) {
     const spaceType = boardSpaces[player.position];
+    let modalShown = false;
     
     if (spaceType === 'action') {
         // Draw action card
@@ -121,6 +124,7 @@ export function handleSpaceAction(player) {
     } else if (spaceType === 'trade') {
         // Show trade modal
         showTradeModal(player);
+        modalShown = true;
     } else if (accomplishments.includes(spaceType)) {
         // New rule: allow purchase of any unpurchased accomplishment
         const available = accomplishments.filter(acc => !player.accomplishments.has(acc));
@@ -135,13 +139,16 @@ export function handleSpaceAction(player) {
                 pointsChange: 0,
                 bankBalance: player.points
             });
-            return;
+            return modalShown;
         }
         // Show modal to select which accomplishment to buy
         const chepaest_acc = cheapestRemainingAccomplishment(player)
-        if ( player.points >= chepaest_acc.cost)
+        if ( player.points >= chepaest_acc.cost) {
            showMultiPurchaseModal(player, available);
+           modalShown = true;
+        }
     }
+    return modalShown;
 }
 
 export function executeTrade( player_id, other_player_id) {
@@ -173,6 +180,7 @@ export function executeTrade( player_id, other_player_id) {
     // Remove modal
     document.getElementById('board-center-display').style.display = 'none';
     updateBoard();
+    advanceTurn();
 }
 
 export function skipTrade() {
@@ -189,6 +197,7 @@ export function skipTrade() {
     });
     // Remove modal
     document.getElementById('board-center-display').style.display = 'none';
+    advanceTurn();
 }
 
 export function executePurchase( player_id,  accomplishment, cost) {
@@ -220,6 +229,8 @@ export function executePurchase( player_id,  accomplishment, cost) {
     // Check for winner
     if (player.accomplishments.size === 4) {
         setTimeout(() => endGame(player), 500);
+    } else {
+        advanceTurn();
     }
 }
 
@@ -237,6 +248,7 @@ export function skipPurchase() {
     });
     // Remove modal
     document.getElementById('board-center-display').style.display = 'none';
+    advanceTurn();
 }
 
 export function resetGame() {
