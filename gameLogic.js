@@ -237,6 +237,17 @@ export function executePurchase( player_id,  accomplishment, cost) {
     }
 }
 
+// Helpers to manipulate coins on a space (for UI/testing)
+export function addCoin(spaceIndex, amount = 1) {
+    addCoinToSpace(spaceIndex, amount);
+    updateBoard();
+}
+
+export function removeCoin(spaceIndex, amount = 1) {
+    removeCoinFromSpace(spaceIndex, amount);
+    updateBoard();
+}
+
 export function skipPurchase() {
     const player = gameState.players[gameState.currentPlayer];
     logAction({

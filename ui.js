@@ -1,5 +1,5 @@
 import { boardSpaces, accomplishmentCosts, accomplishments } from './constants.js';
-import { gameState, config } from './state.js';
+import { gameState, config, addCoinToSpace, removeCoinFromSpace } from './state.js';
 
 
 // Initialize game board
@@ -42,6 +42,18 @@ export function initializeBoard() {
         const spaceType = boardSpaces[i];
         space.classList.add(`space-${spaceType.split('_')[0]}`);
         
+        let sideClass = '';
+        if (i >= 0 && i <= 5) {
+            sideClass = 'top-row-space';
+        } else if (i >= 6 && i <= 11) {
+            sideClass = 'right-col-space';
+        } else if (i >= 12 && i <= 17) {
+            sideClass = 'bottom-row-space';
+        } else if (i >= 18 && i <= 23) {
+            sideClass = 'left-col-space';
+        }
+        space.classList.add(sideClass);
+
         // Add space content
         let content = '';
         let cost = '';
@@ -69,7 +81,39 @@ export function initializeBoard() {
         
         space.innerHTML = `<div>${content}</div>${cost ? `<div class="space-cost">${cost}</div>` : ''}`;
         
+        // Add a new div for the token track
+        const trackCell = document.createElement('div');
+        trackCell.className = 'track-cell';
+        space.appendChild(trackCell); // Append the track cell to the space
+
+        // Add coin-holder on the side adjacent to the board center
+        const coinHolder = document.createElement('div');
+        coinHolder.className = 'coin-holder';
+        coinHolder.id = `coin-holder-${i}`;
+        // create up to 4 coin slots (empty by default)
+        for (let c = 0; c < 4; c++) {
+            const coinSlot = document.createElement('div');
+            coinSlot.className = 'coin-slot';
+            coinHolder.appendChild(coinSlot);
+        }
+        space.appendChild(coinHolder);
+
         board.appendChild(space);
+        // Debug click: toggle add/remove a coin when clicking a space (helps visualize racks)
+        space.addEventListener('click', (e) => {
+            // ignore clicks on buttons/modals
+            if (e.target.closest('.btn')) return;
+            const idx = i;
+            const current = gameState.spaceCoins ? (gameState.spaceCoins[idx] || 0) : 0;
+            if (current < 4) {
+                addCoinToSpace(idx, 1);
+            } else {
+                removeCoinFromSpace(idx, 4); // clear all when at max
+            }
+            updateBoard();
+            // prevent other click handlers
+            e.stopPropagation();
+        });
     }
         // Ensure board center is always visible and has a modal overlay
         const boardCenter = document.getElementById('board-center-display');
@@ -84,21 +128,51 @@ export function updateBoard() {
     // Clear all player tokens
     document.querySelectorAll('.player-token').forEach(token => token.remove());
     
-    // Add player tokens for active players only
-    gameState.players.forEach(player => {
+    // Render coins per space from gameState.spaceCoins (if present)
+    if (gameState.spaceCoins) {
+        for (let i = 0; i < 24; i++) {
+            const holder = document.getElementById(`coin-holder-${i}`);
+            if (!holder) continue;
+            const slots = Array.from(holder.querySelectorAll('.coin-slot'));
+            // clear existing coin contents inside slots
+            slots.forEach(s => s.innerHTML = '');
+            const count = Math.min(4, gameState.spaceCoins[i] || 0);
+            for (let c = 0; c < count; c++) {
+                const coin = document.createElement('div');
+                coin.className = 'coin';
+                coin.textContent = '●';
+                // put coin inside the corresponding slot to maintain consistent layout
+                if (slots[c]) slots[c].appendChild(coin);
+                else holder.appendChild(coin);
+            }
+        }
+    }
+    
+    // Add player tokens for active players only, render them inside the coin-holder (rack)
+    gameState.players.forEach((player, index) => {
         if (!player.active) return;
-        const space = document.getElementById(`space-${player.position}`);
+        const holder = document.getElementById(`coin-holder-${player.position}`);
+        if (!holder) return; // fallback
         const token = document.createElement('div');
         token.className = `player-token`;
-        
+        token.style.pointerEvents = 'auto';
+
+        // Token inner structure: index and icon for clarity
+        const idxEl = document.createElement('div');
+        idxEl.className = 'token-index';
+        idxEl.textContent = index.toString();
+        const iconEl = document.createElement('div');
+        iconEl.className = 'token-icon';
         const icons = {
             boomer: '🏠',
             genX: '👖',
             millennial: '💕',
             genZ: '📣'
         };
-        token.textContent = icons[player.role] || player.id;
-        token.style.fontSize = '1.5em'; // to make the icon bigger
+        iconEl.textContent = icons[player.role] || player.role.charAt(0).toUpperCase();
+
+        token.appendChild(idxEl);
+        token.appendChild(iconEl);
 
         const colors = {
             boomer: '#2196f3',
@@ -106,14 +180,25 @@ export function updateBoard() {
             millennial: '#ff9800',
             genZ: '#4caf50'
         };
-        token.style.backgroundColor = colors[player.role];
-        token.style.color = 'white'; // Make icon white for better contrast
+        token.style.backgroundColor = colors[player.role] || '#666';
+        token.style.color = 'white';
 
-        // Position multiple tokens
-        const existingTokens = space.querySelectorAll('.player-token').length;
-        token.style.left = `${5 + existingTokens * 25}px`;
-        token.style.bottom = '5px'; // Position at the bottom
-        space.appendChild(token);
+        // Rotate token toward board center based on holder's parent side class
+        const spaceEl = holder.parentElement;
+        if (spaceEl) {
+            if (spaceEl.classList.contains('top-row-space')) {
+                token.style.transform = 'rotate(0deg)';
+            } else if (spaceEl.classList.contains('right-col-space')) {
+                token.style.transform = 'rotate(-90deg)';
+            } else if (spaceEl.classList.contains('bottom-row-space')) {
+                token.style.transform = 'rotate(180deg)';
+            } else if (spaceEl.classList.contains('left-col-space')) {
+                token.style.transform = 'rotate(90deg)';
+            }
+        }
+
+        // Append token into the holder; flex layout will arrange multiple tokens
+        holder.appendChild(token);
     });
     
     // Update player panels
@@ -166,6 +251,8 @@ export function updateBoard() {
                 </div>`;
             }
         }
+
+        
 }
 
 // Log action
@@ -273,9 +360,11 @@ export function endGame(winner) {
             <p>Net accomplishment cost: ${netCost}</p>
             <p>Strategy efficiency: ${efficiency}% of optimal</p>
             <p style="margin-top: 20px; font-size: 0.9em; color: #666;">
-                ${netCost <= 3000 ? '🌟 Excellent trading strategy!' : 
-                  netCost <= 6000 ? '👍 Good use of trading!' :
-                  '💡 Try more strategic trading next time!'}
+                ${(() => {
+                    if (netCost <= 3000) return '🌟 Excellent trading strategy!';
+                    if (netCost <= 6000) return '👍 Good use of trading!';
+                    return '💡 Try more strategic trading next time!';
+                })()}
             </p>
             <button class="btn btn-primary" onclick="resetGame()">Play Again</button>
         </div>

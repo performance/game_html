@@ -1,5 +1,5 @@
 import { initializeBoard, updateBoard } from './ui.js';
-import { rollDice, executePurchase, skipPurchase, executeTrade, skipTrade, resetGame } from './gameLogic.js';
+import { rollDice, executePurchase, skipPurchase, executeTrade, skipTrade, resetGame, addCoin, removeCoin } from './gameLogic.js';
 import { autoPlay } from './ai.js';
 import { updateConfig, gameState, autoPlayInterval, setAutoPlayInterval, setAutoPlayActive } from './state.js';
 
@@ -8,6 +8,8 @@ window.skipPurchase = skipPurchase;
 window.executeTrade = executeTrade;
 window.skipTrade = skipTrade;
 window.resetGame = resetGame;
+window.addCoin = addCoin;
+window.removeCoin = removeCoin;
 
 document.getElementById('roll-btn').addEventListener('click', rollDice);
 document.getElementById('auto-play').addEventListener('click', autoPlay);
@@ -45,7 +47,7 @@ function setupPlayerConfigListeners() {
             gameState.players[idx].strategy = this.value;
         });
     });
-    document.querySelectorAll('.player-active-checkbox').forEach(checkbox => {
+    document.querySelectorAll('.player-active-toggle').forEach(checkbox => {
         checkbox.addEventListener('change', function() {
             const idx = parseInt(this.getAttribute('data-player'));
             gameState.players[idx].active = this.checked;

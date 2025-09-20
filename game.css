@@ -145,6 +145,7 @@ body {
         cursor: pointer;
         transition: all 0.3s ease;
         z-index: 1;
+        overflow: visible; /* ensure coin-holder is not clipped */
     }
 
     #board-center-display {
@@ -189,21 +190,34 @@ body {
     color: #666;
 }
 
-.player-token {
-    width: 20px;
-    height: 20px;
-    position: absolute;
-    z-index: 10;
-    font-size: 1.5em;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.track-cell {
+    position: relative;
+    min-height: 28px; /* leave room for tokens */
+    width: 100%;
 }
 
-.token-boomer { }
-.token-genX { }
-.token-millennial { }
-.token-genZ { }
+.player-token {
+    min-width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 2px solid #333;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    text-shadow: 1px 1px 1px rgba(0,0,0,0.5);
+    margin: 0 2px;
+    position: relative; /* inside rack */
+    z-index: 12;
+    flex-direction: column;
+    padding: 2px;
+}
+
+.token-boomer { background: #2196f3; }
+.token-genX { background: #e91e63; }
+.token-millennial { background: #ff9800; }
+.token-genZ { background: #4caf50; }
 
 /* Player Panels */
 .player-panel {
@@ -257,6 +271,104 @@ body {
 .player-stats {
     margin-bottom: 15px;
 }
+
+/* Coin holder for each space (side near board center) */
+.coin-holder {
+    position: absolute;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none; /* avoid occluding board interactions */
+    background: transparent; /* keep interior transparent while showing border */
+    padding: 2px;
+    border-radius: 6px;
+    border: 2px dashed rgba(33,150,243,0.95); /* visible dashed blue border for debugging */
+    z-index: 12; /* above board contents so border is clearly visible */
+}
+.coin-slot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08); /* slightly visible slot */
+    border: 1px solid rgba(0,0,0,0.08);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.coin {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #ffd54f, #ffb300);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 5px;
+    color: #333;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    z-index: 12;
+}
+
+/* Position coin-holder on the side facing the board center */
+.top-row-space .coin-holder {
+    /* inside the top-row space, place the rack toward center */
+    bottom: 65px;
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row; /* coins left-to-right */
+    gap: 4px;
+}
+.right-col-space .coin-holder {
+    /* inside right-column space, place the rack toward center (left edge) */
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column; /* coins top-to-bottom */
+    gap: 4px;
+}
+.bottom-row-space .coin-holder {
+    /* inside bottom-row space, place the rack toward center */
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row; /* coins left-to-right */
+    gap: 4px;
+}
+.left-col-space .coin-holder {
+    /* inside left-column space, place the rack toward center (right edge) */
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column-reverse; /* coins bottom-to-top */
+    gap: 4px;
+}
+
+/* Token sub-elements for clearer index + icon display */
+.player-token {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+}
+.player-token .token-index {
+    font-size: 0.8em;
+    line-height: 1;
+}
+.player-token .token-icon {
+    font-size: 0.9em;
+    line-height: 1;
+}
+
+/* Ensure coin-slots are compact and coins stack neatly */
+.coin-holder .coin-slot, .coin-holder .coin {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    box-sizing: border-box;
+}
+.coin-holder { min-width: 22px; min-height: 22px; flex-wrap: nowrap; }
 
 .stat-item {
     display: flex;

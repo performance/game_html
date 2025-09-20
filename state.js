@@ -24,6 +24,9 @@ export const gameState = {
     serialNo: 1,
 };
 
+// Track up to 4 coins per space (indices 0..23)
+gameState.spaceCoins = Array(24).fill(0);
+
 export function setAutoPlayInterval(interval) {
     autoPlayInterval = interval;
 }
@@ -94,6 +97,18 @@ export function resetGameStat() {
     gameState.turnCount = 1;
     gameState.serialNo = 1;
     resetLogEntries();
+    // reset coins
+    gameState.spaceCoins = Array(24).fill(0);
+}
+
+export function addCoinToSpace(spaceIndex, amount = 1) {
+    if (spaceIndex < 0 || spaceIndex >= gameState.spaceCoins.length) return;
+    gameState.spaceCoins[spaceIndex] = Math.min(4, (gameState.spaceCoins[spaceIndex] || 0) + amount);
+}
+
+export function removeCoinFromSpace(spaceIndex, amount = 1) {
+    if (spaceIndex < 0 || spaceIndex >= gameState.spaceCoins.length) return;
+    gameState.spaceCoins[spaceIndex] = Math.max(0, (gameState.spaceCoins[spaceIndex] || 0) - amount);
 }
 
 export function getFirstActivePlayer() {
