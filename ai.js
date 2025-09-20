@@ -65,7 +65,7 @@ export function autoPlay() {
     toggleControls(true);
 
     if (!getCurrentPlayer().active) {
-        rollDice(); // This will advance to the next active player
+        rollDice();
     }
 
     setAutoPlayInterval(setInterval(() => {
