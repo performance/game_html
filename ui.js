@@ -89,8 +89,16 @@ export function updateBoard() {
         if (!player.active) return;
         const space = document.getElementById(`space-${player.position}`);
         const token = document.createElement('div');
-        token.className = `player-token token-${player.role}`;
-        token.textContent = player.id ;
+        token.className = `player-token`;
+        
+        const icons = {
+            boomer: '🏠',
+            genX: '👖',
+            millennial: '💕',
+            genZ: '📣'
+        };
+        token.textContent = icons[player.role] || player.id;
+        token.style.fontSize = '1.5em'; // to make the icon bigger
         // Position multiple tokens
         const existingTokens = space.querySelectorAll('.player-token').length;
         token.style.left = `${5 + existingTokens * 25}px`;
