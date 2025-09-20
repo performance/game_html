@@ -1,5 +1,5 @@
 import { gameState, config, getNextActivePlayer, getFirstActivePlayer, resetGameStat, getCurrentPlayer, setNextPlayer, incrementTurnCount, resetSerialNo, incrementSerialNo } from './state.js';
-import { updateBoard, logAction, showTradeModal, showMultiPurchaseModal, endGame } from './ui.js';
+import { updateBoard, logAction, showTradeModal, showMultiPurchaseModal, endGame, initializeBoard } from './ui.js';
 import { boardSpaces, actionCards, accomplishments, accomplishmentCosts, generations } from './constants.js';
 
 export function advanceTurn() {
@@ -255,7 +255,7 @@ export function resetGame() {
         </tr>`;
     }
     document.getElementById('board-center-display').style.display = 'none';
-    updateBoard();
+    initializeBoard();
 }
 
 export function cheapestRemainingAccomplishment(player) {
