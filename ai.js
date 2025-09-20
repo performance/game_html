@@ -54,6 +54,11 @@ export function autoPlay() {
         return;
     }
 
+    if (gameState.players.every(p => p.strategy === 'human' || !p.active)) {
+        alert('Please set at least one active player to an AI strategy to use autoplay.');
+        return;
+    }
+
     if (gameState.gameEnded) return;
     if (gameState.players.every(p => !p.active)) {
         alert('No active players.');
