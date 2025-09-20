@@ -84,9 +84,7 @@ export function autoPlay() {
         }
 
         const player = getCurrentPlayer();
-        if (player.strategy === 'human') {
-            return;
-        }
+
 
         const boardCenter = document.getElementById('board-center-display');
         let modalHandled = false;
