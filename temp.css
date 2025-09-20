@@ -1,0 +1,58 @@
+
+.top-row-space .coin-holder {
+    /* inside the top-row space, place the rack toward center */
+    bottom: -30px; /* pushed further out */
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row; /* coins left-to-right */
+    gap: 6px;
+}
+
+.right-col-space .coin-holder {
+    /* inside right-column space, place the rack toward center (left edge) */
+    right: 70px; /* moved further right to avoid corner overlap */
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column; /* coins top-to-bottom */
+    gap: 6px;
+}
+.bottom-row-space .coin-holder {
+    /* inside bottom-row space, place the rack toward center */
+    top: -30px; /* pushed further out */
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row; /* coins left-to-right */
+    gap: 6px;
+}
+.left-col-space .coin-holder {
+    /* inside left-column space, place the rack toward center (right edge) */
+    left: 70px; /* moved further left to avoid corner overlap */
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column-reverse; /* coins bottom-to-top */
+    gap: 6px;
+}
+.top-row-space .player-holder {
+    bottom: -56px; /* sit further below coin-holder */
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row;
+}
+.right-col-space .player-holder {
+    right: 96px; /* push further right */
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+}
+.bottom-row-space .player-holder {
+    top: -55px; /* sit further above coin-holder */
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row;
+}
+.left-col-space .player-holder {
+    left: 96px; /* push further left */
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column-reverse;
+}

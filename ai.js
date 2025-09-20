@@ -8,7 +8,7 @@ function toggleControls(disabled) {
     document.getElementById('config-apply').disabled = disabled;
     document.querySelectorAll('.player-name-input').forEach(input => input.disabled = disabled);
     document.querySelectorAll('.player-strategy-select').forEach(select => select.disabled = disabled);
-    document.querySelectorAll('.player-active-checkbox').forEach(checkbox => checkbox.disabled = disabled);
+    document.querySelectorAll('.player-active-toggle').forEach(checkbox => checkbox.disabled = disabled);
 }
 
 function findOptimalTrade(player, tradeButtons) {

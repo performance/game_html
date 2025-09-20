@@ -1,6 +1,42 @@
 import { boardSpaces, accomplishmentCosts, accomplishments } from './constants.js';
 import { gameState, config, addCoinToSpace, removeCoinFromSpace } from './state.js';
+import {  executePurchase, skipPurchase, executeTrade, skipTrade } from './gameLogic.js';
 
+// Helper: determine which side class a space index belongs to
+function getSideClass(index) {
+    if (index >= 0 && index <= 5) return 'top-row-space';
+    if (index >= 6 && index <= 11) return 'right-col-space';
+    if (index >= 12 && index <= 17) return 'bottom-row-space';
+    if (index >= 18 && index <= 23) return 'left-col-space';
+    return '';
+}
+
+// Helper: build HTML content and cost strings for a given spaceType
+function buildSpaceContent(spaceType) {
+    let content = '';
+    let cost = '';
+    if (spaceType === 'house') {
+        content = '🏠 House';
+        cost = `B:${accomplishmentCosts.boomer.house} X:${accomplishmentCosts.genX.house} M:${accomplishmentCosts.millennial.house} Z:${accomplishmentCosts.genZ.house}`;
+    } else if (spaceType === 'outfit') {
+        content = '👔 Outfit';
+        cost = `B:${accomplishmentCosts.boomer.outfit} X:${accomplishmentCosts.genX.outfit} M:${accomplishmentCosts.millennial.outfit} Z:${accomplishmentCosts.genZ.outfit}`;
+    } else if (spaceType === 'dating') {
+        content = '💕 Dating';
+        cost = `B:${accomplishmentCosts.boomer.dating} X:${accomplishmentCosts.genX.dating} M:${accomplishmentCosts.millennial.dating} Z:${accomplishmentCosts.genZ.dating}`;
+    } else if (spaceType === 'influencer') {
+        content = '📱 Influencer';
+        cost = `B:${accomplishmentCosts.boomer.influencer} X:${accomplishmentCosts.genX.influencer} M:${accomplishmentCosts.millennial.influencer} Z:${accomplishmentCosts.genZ.influencer}`;
+    } else if (spaceType === 'action') {
+        content = '🎲 Action';
+    } else if (spaceType === 'trade') {
+        content = `🔄 Trade<br/>${config.tradeBonus} pts`;
+    } else if (spaceType.includes('_income')) {
+        const role = spaceType.split('_')[0];
+        content = `💰 ${role}<br/>Income<br/>${config.incomeAmount} pts`;
+    }
+    return { content, cost };
+}
 
 // Initialize game board
 export function initializeBoard() {
@@ -41,45 +77,19 @@ export function initializeBoard() {
         
         const spaceType = boardSpaces[i];
         space.classList.add(`space-${spaceType.split('_')[0]}`);
-        
-        let sideClass = '';
-        if (i >= 0 && i <= 5) {
-            sideClass = 'top-row-space';
-        } else if (i >= 6 && i <= 11) {
-            sideClass = 'right-col-space';
-        } else if (i >= 12 && i <= 17) {
-            sideClass = 'bottom-row-space';
-        } else if (i >= 18 && i <= 23) {
-            sideClass = 'left-col-space';
-        }
-        space.classList.add(sideClass);
+        space.classList.add(getSideClass(i));
 
-        // Add space content
-        let content = '';
-        let cost = '';
-        
-        if (spaceType === 'house') {
-            content = '🏠 House';
-            cost = `B:${accomplishmentCosts.boomer.house} X:${accomplishmentCosts.genX.house} M:${accomplishmentCosts.millennial.house} Z:${accomplishmentCosts.genZ.house}`;
-        } else if (spaceType === 'outfit') {
-            content = '👔 Outfit';
-            cost = `B:${accomplishmentCosts.boomer.outfit} X:${accomplishmentCosts.genX.outfit} M:${accomplishmentCosts.millennial.outfit} Z:${accomplishmentCosts.genZ.outfit}`;
-        } else if (spaceType === 'dating') {
-            content = '💕 Dating';
-            cost = `B:${accomplishmentCosts.boomer.dating} X:${accomplishmentCosts.genX.dating} M:${accomplishmentCosts.millennial.dating} Z:${accomplishmentCosts.genZ.dating}`;
-        } else if (spaceType === 'influencer') {
-            content = '📱 Influencer';
-            cost = `B:${accomplishmentCosts.boomer.influencer} X:${accomplishmentCosts.genX.influencer} M:${accomplishmentCosts.millennial.influencer} Z:${accomplishmentCosts.genZ.influencer}`;
-        } else if (spaceType === 'action') {
-            content = '🎲 Action';
-        } else if (spaceType === 'trade') {
-            content = `🔄 Trade<br/>${config.tradeBonus} pts`;
-        } else if (spaceType.includes('_income')) {
-            const role = spaceType.split('_')[0];
-            content = `💰 ${role}<br/>Income<br/>${config.incomeAmount} pts`;
+        // Build content using helper
+        const { content, cost } = buildSpaceContent(spaceType);
+        const contentDiv = document.createElement('div');
+        contentDiv.innerHTML = content;
+        space.appendChild(contentDiv);
+        if (cost) {
+            const costDiv = document.createElement('div');
+            costDiv.className = 'space-cost';
+            costDiv.textContent = cost;
+            space.appendChild(costDiv);
         }
-        
-        space.innerHTML = `<div>${content}</div>${cost ? `<div class="space-cost">${cost}</div>` : ''}`;
         
         // Add a new div for the token track
         const trackCell = document.createElement('div');
@@ -97,6 +107,18 @@ export function initializeBoard() {
             coinHolder.appendChild(coinSlot);
         }
         space.appendChild(coinHolder);
+
+        // Add a separate player-holder so player tokens don't disturb coin slots
+        const playerHolder = document.createElement('div');
+        playerHolder.className = 'player-holder';
+        playerHolder.id = `player-holder-${i}`;
+        // create up to 4 player slots
+        for (let p = 0; p < 4; p++) {
+            const playerSlot = document.createElement('div');
+            playerSlot.className = 'player-slot';
+            playerHolder.appendChild(playerSlot);
+        }
+        space.appendChild(playerHolder);
 
         board.appendChild(space);
         // Debug click: toggle add/remove a coin when clicking a space (helps visualize racks)
@@ -123,82 +145,76 @@ export function initializeBoard() {
     updateBoard();
 }
 
+
 // Update board display
 export function updateBoard() {
-    // Clear all player tokens
-    document.querySelectorAll('.player-token').forEach(token => token.remove());
-    
-    // Render coins per space from gameState.spaceCoins (if present)
-    if (gameState.spaceCoins) {
-        for (let i = 0; i < 24; i++) {
-            const holder = document.getElementById(`coin-holder-${i}`);
-            if (!holder) continue;
-            const slots = Array.from(holder.querySelectorAll('.coin-slot'));
-            // clear existing coin contents inside slots
-            slots.forEach(s => s.innerHTML = '');
-            const count = Math.min(4, gameState.spaceCoins[i] || 0);
-            for (let c = 0; c < count; c++) {
-                const coin = document.createElement('div');
-                coin.className = 'coin';
-                coin.textContent = '●';
-                // put coin inside the corresponding slot to maintain consistent layout
-                if (slots[c]) slots[c].appendChild(coin);
-                else holder.appendChild(coin);
-            }
-        }
-    }
-    
-    // Add player tokens for active players only, render them inside the coin-holder (rack)
+    // Clear small rack tokens from player-holder slots
+    document.querySelectorAll('.player-slot').forEach(slot => slot.innerHTML = '');
+
+    // Render coins per space (moved to helper to reduce complexity)
+    renderCoinsForAllSpaces();
+
+    // Add player tokens for active players only, render them into the separate player-holder slots
     gameState.players.forEach((player, index) => {
         if (!player.active) return;
-        const holder = document.getElementById(`coin-holder-${player.position}`);
-        if (!holder) return; // fallback
-        const token = document.createElement('div');
-        token.className = `player-token`;
-        token.style.pointerEvents = 'auto';
 
-        // Token inner structure: index and icon for clarity
-        const idxEl = document.createElement('div');
-        idxEl.className = 'token-index';
-        idxEl.textContent = index.toString();
-        const iconEl = document.createElement('div');
-        iconEl.className = 'token-icon';
+        const coinHolder = document.getElementById(`coin-holder-${player.position}`);
+        if (!coinHolder) return;
+
+        const coinSlots = Array.from(coinHolder.querySelectorAll('.coin-slot'));
+        
+        let targetCoinSlot = coinSlots.find(s => s.children.length === 0) || coinSlots[player.id];
         const icons = {
             boomer: '🏠',
             genX: '👖',
             millennial: '💕',
             genZ: '📣'
         };
-        iconEl.textContent = icons[player.role] || player.role.charAt(0).toUpperCase();
+        const coinToken = document.createElement('div');
+        coinToken.textContent = `${icons[player.role] || ''}`;
+        coinToken.setAttribute('data-player-index', player.id); 
 
-        token.appendChild(idxEl);
-        token.appendChild(iconEl);
 
+        targetCoinSlot.appendChild(coinToken);
+
+
+        const playerHolder = document.getElementById(`player-holder-${player.position}`);
+        if (!playerHolder) return;        
+        const playerSlots = Array.from(playerHolder.querySelectorAll('.player-slot'));
+
+        // find first empty slot
+        let targetPlayerSlot = playerSlots.find(s => s.children.length === 0) || playerSlots[player.id];
+        // Create a compact rack-token that fits inside a player-slot
+        const rackToken = document.createElement('div');
+        rackToken.className = 'rack-token';
+        rackToken.setAttribute('data-player-index', player.id);
+        // rackToken.title = `${gameState.players[index].name} (${player.role})`;
+        // small inner content: index + icon
+
+        // color by role
         const colors = {
             boomer: '#2196f3',
             genX: '#e91e63',
             millennial: '#ff9800',
             genZ: '#4caf50'
         };
-        token.style.backgroundColor = colors[player.role] || '#666';
-        token.style.color = 'white';
-
-        // Rotate token toward board center based on holder's parent side class
-        const spaceEl = holder.parentElement;
+        rackToken.textContent = `${player.id}`
+        rackToken.style.backgroundColor = colors[player.role] || '#666';
+        rackToken.style.color = '#fff';
+        // rotate to face center similar to previous tokens
+        const spaceEl = playerHolder.parentElement;
         if (spaceEl) {
             if (spaceEl.classList.contains('top-row-space')) {
-                token.style.transform = 'rotate(0deg)';
+                rackToken.style.transform = 'rotate(0deg)';
             } else if (spaceEl.classList.contains('right-col-space')) {
-                token.style.transform = 'rotate(-90deg)';
+                rackToken.style.transform = 'rotate(-90deg)';
             } else if (spaceEl.classList.contains('bottom-row-space')) {
-                token.style.transform = 'rotate(180deg)';
+                rackToken.style.transform = 'rotate(180deg)';
             } else if (spaceEl.classList.contains('left-col-space')) {
-                token.style.transform = 'rotate(90deg)';
+                rackToken.style.transform = 'rotate(90deg)';
             }
         }
-
-        // Append token into the holder; flex layout will arrange multiple tokens
-        holder.appendChild(token);
+        targetPlayerSlot.appendChild(rackToken);
     });
     
     // Update player panels
@@ -238,21 +254,49 @@ export function updateBoard() {
     // Update turn info
     const currentPlayer = gameState.players[gameState.currentPlayer];
     document.getElementById('turn-info').textContent = `${currentPlayer.name}'s Turn (${currentPlayer.role})`;
-        // Update board center info if no modal is active
-        const boardCenter = document.getElementById('board-center-display');
-        if (boardCenter) {
-            const modal = boardCenter.querySelector('.center-modal');
-            const info = boardCenter.querySelector('.center-info');
-            if (modal && modal.style.display !== 'flex') {
-                info.innerHTML = `<div style="text-align:center; font-size:1.2em; color:#333; padding:10px;">
-                    <strong>Current Player:</strong> ${currentPlayer.name} (${currentPlayer.role})<br>
-                    <strong>Points:</strong> ${currentPlayer.points}<br>
-                    <strong>Turn:</strong> ${gameState.turnCount}
-                </div>`;
-            }
+    // Update board center info if no modal is active
+    const boardCenter = document.getElementById('board-center-display');
+    if (boardCenter) {
+        const modal = boardCenter.querySelector('.center-modal');
+        const info = boardCenter.querySelector('.center-info');
+        if (modal && modal.style.display !== 'flex') {
+            info.innerHTML = `<div style="text-align:center; font-size:1.2em; color:#333; padding:10px;">
+                <strong>Current Player:</strong> ${currentPlayer.name} (${currentPlayer.role})<br>
+                <strong>Points:</strong> ${currentPlayer.points}<br>
+                <strong>Turn:</strong> ${gameState.turnCount}
+            </div>`;
         }
+    }
 
         
+}
+
+// Helper: render coins into each space's coin-holder slots
+function renderCoinsForAllSpaces() {
+    // Check if the coin tracking array exists
+    if (!gameState.spaceCoins) return;
+
+    for (let i = 0; i < 24; i++) {
+        const holder = document.getElementById(`coin-holder-${i}`);
+        if (!holder) continue;
+
+        const slots = Array.from(holder.querySelectorAll('.coin-slot'));
+        // Clear any existing coins from the slots
+        slots.forEach(slot => slot.innerHTML = '');
+
+        const coinCount = Math.min(4, gameState.spaceCoins[i] || 0);
+
+        // Create a coin element for each coin tracked in the state
+        for (let c = 0; c < coinCount; c++) {
+            const coin = document.createElement('div');
+            coin.className = 'coin';
+
+            // You can put content in the coin if you want, e.g., '●'
+            if (slots[c]) {
+                slots[c].appendChild(coin);
+            }
+        }
+    }
 }
 
 // Log action
@@ -304,14 +348,24 @@ export function showTradeModal(player) {
             <p>Choose a player to swap roles with.  The player initiating the trade gains ${config.tradeBonus} points!</p>
             <div style="display: flex; gap: 10px; justify-content: center; margin: 20px 0;">
                 ${otherPlayers.map(p => `
-                    <button class="btn btn-primary" onclick="executeTrade(${player.id}, ${p.id})">
+                    <button class="btn btn-primary" data-trade-id="${p.id}" >
                         ${p.name}:${p.id} (${p.role.charAt(0).toUpperCase() + p.role.slice(1)})
                     </button>
                 `).join('')}
             </div>
-            <button class="btn" onclick="skipTrade()" style="background: #ccc;">Skip Trade</button>
+            <button class="btn skip-trade-btn" style="background: #ccc;">Skip Trade</button>
         </div>
     `;
+
+// onclick="executeTrade(${player.id}, ${p.id})"
+// onclick="skipTrade()" 
+        // Now, add event listeners
+    otherPlayers.forEach(p => {
+        boardCenter.querySelector(`button[data-trade-id='${p.id}']`)
+            .addEventListener('click', () => executeTrade(player.id, p.id));
+    });
+    boardCenter.querySelector('.skip-trade-btn').addEventListener('click', skipTrade);
+
     boardCenter.style.display = 'flex';
 }
 
@@ -321,7 +375,7 @@ export function showMultiPurchaseModal(player, available) {
     let optionsHtml = available.map(acc => {
         const cost = accomplishmentCosts[player.role][acc];
         if ( player.points >= cost )
-            return `<button class="btn btn-success" onclick="executePurchase( ${player.id}, '${acc}', ${cost})">${acc.charAt(0).toUpperCase() + acc.slice(1)} (${cost})</button>`;
+            return `<button class="btn btn-success" data-purchase-id="${player.id}-${acc}" data-purchase-cost="${cost}" >${acc.charAt(0).toUpperCase() + acc.slice(1)} (${cost})</button>`;
         return '';
     }).join(' ');
     boardCenter.innerHTML = `
@@ -329,10 +383,20 @@ export function showMultiPurchaseModal(player, available) {
             <h2>${player.name}, ${player.role} : 🏆 Buy Accomplishment</h2>
             <p> choose an accomplishment to buy (if you can afford it):</p>
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin:20px 0;">${optionsHtml}</div>
-            <button class="btn" onclick="skipPurchase()" style="background:#ccc;">Skip</button>
+            <button class="btn skip-purchase-btn" style="background:#ccc;">Skip</button>
         </div>
     `;
     boardCenter.style.display = 'flex';
+    //  onclick="skipPurchase()" 
+// onclick="executePurchase( ${player.id}, '${acc}', ${cost})"
+    available.forEach(acc => {
+        const cost = accomplishmentCosts[player.role][acc]; 
+        if ( player.points >= cost ) 
+            boardCenter.querySelector(`button[data-purchase-id='${player.id}-${acc}']`)
+            .addEventListener('click', () => executePurchase(player.id, acc, cost));
+    });
+    boardCenter.querySelector('.skip-purchase-btn').addEventListener('click', skipPurchase);
+
 }
 
 // End game

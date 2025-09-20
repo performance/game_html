@@ -1,12 +1,14 @@
 import { initializeBoard, updateBoard } from './ui.js';
-import { rollDice, executePurchase, skipPurchase, executeTrade, skipTrade, resetGame, addCoin, removeCoin } from './gameLogic.js';
+import { rollDice, resetGame, addCoin, removeCoin } from './gameLogic.js';
 import { autoPlay } from './ai.js';
 import { updateConfig, gameState, autoPlayInterval, setAutoPlayInterval, setAutoPlayActive } from './state.js';
 
-window.executePurchase = executePurchase;
-window.skipPurchase = skipPurchase;
-window.executeTrade = executeTrade;
-window.skipTrade = skipTrade;
+//  executePurchase, skipPurchase, executeTrade, skipTrade,
+// window.executePurchase = executePurchase;
+// window.skipPurchase = skipPurchase;
+// window.executeTrade = executeTrade;
+// window.skipTrade = skipTrade;
+
 window.resetGame = resetGame;
 window.addCoin = addCoin;
 window.removeCoin = removeCoin;

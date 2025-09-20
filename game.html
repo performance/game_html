@@ -18,12 +18,12 @@
                 <button id="config-apply" style="margin-left:20px;">Apply</button>
             </fieldset>
         </div>
-    </div>
-    <div class="game-container">
         <div class="game-header">
             <h1 class="game-title">🎯 GENERATIONS</h1>
             <p>Race to collect all 4 accomplishments! Trade roles strategically to get the best prices.</p>
         </div>
+    </div>
+    <div class="game-container">
         
         <div class="game-layout">
             <!-- Left Player Panels -->
@@ -31,7 +31,7 @@
                 <div class="player-panel" id="player-0">
                     <div class="player-info">
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <input type="text" class="player-name-input" data-player="0" value="Player 1" style="width:90px; font-size:1em;">
+                            <input type="text" class="player-name-input" data-player="0" value="Player 0" style="width:90px; font-size:1em;">
                             <select class="player-strategy-select" data-player="0" style="width:100px; font-size:1em;">
                                 <option value="human">Human</option>
                                 <option value="random">Random</option>
@@ -68,7 +68,7 @@
                 <div class="player-panel" id="player-1">
                     <div class="player-info">
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <input type="text" class="player-name-input" data-player="1" value="Player 2" style="width:90px; font-size:1em;">
+                            <input type="text" class="player-name-input" data-player="1" value="Player 1" style="width:90px; font-size:1em;">
                             <select class="player-strategy-select" data-player="1" style="width:100px; font-size:1em;">
                                 <option value="human">Human</option>
                                 <option value="random">Random</option>
@@ -114,7 +114,7 @@
                 <div class="player-panel" id="player-2">
                     <div class="player-info">
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <input type="text" class="player-name-input" data-player="2" value="Player 3" style="width:90px; font-size:1em;">
+                            <input type="text" class="player-name-input" data-player="2" value="Player 2" style="width:90px; font-size:1em;">
                             <select class="player-strategy-select" data-player="2" style="width:100px; font-size:1em;">
                                 <option value="human">Human</option>
                                 <option value="random">Random</option>
@@ -151,7 +151,7 @@
                 <div class="player-panel" id="player-3">
                     <div class="player-info">
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <input type="text" class="player-name-input" data-player="3" value="Player 4" style="width:90px; font-size:1em;">
+                            <input type="text" class="player-name-input" data-player="3" value="Player 3" style="width:90px; font-size:1em;">
                             <select class="player-strategy-select" data-player="3" style="width:100px; font-size:1em;">
                                 <option value="human">Human</option>
                                 <option value="random">Random</option>
@@ -186,44 +186,45 @@
                 </div>
             </div>
             
-            <!-- Controls -->
-            <div class="controls">
-                <div class="dice-container">
-                    <div class="dice" id="dice">?</div>
-                    <button class="btn btn-primary" id="roll-btn">Roll Dice</button>
+
+        </div>
+        <!-- Controls -->
+        <div class="controls">
+            <div class="dice-container">
+                <div class="dice" id="dice">?</div>
+                <button class="btn btn-primary" id="roll-btn">Roll Dice</button>
+            </div>
+            
+            <div class="game-info">
+                <div class="turn-info" id="turn-info">Player 1's Turn</div>
+                <div class="action-log" id="action-log">
+                    <table id="action-log-table" style="width:100%; margin-top:10px; border-collapse:collapse; background:#f9f9f9; border:1px solid #ccc; font-size:0.95em;">
+                        <tr>
+                            <th>Player</th>
+                            <th>Roll</th>
+                            <th>Action</th>
+                            <th>From</th>
+                            <th>To</th>
+                            <th>Card/Detail</th>
+                            <th>Points Change</th>
+                            <th>Bank Balance</th>
+                            <th>Trade With</th>
+                            <th>Trade Old Role</th>
+                            <th>Trade New Role</th>
+                            <th>Purchase Item</th>
+                            <th>Purchase Cost</th>
+                            <th>Purchase Optimal</th>
+                            <th>Forfeit</th>
+                            <th>Skip</th>
+                            <th>Extra</th>
+                        </tr>
+                    </table>
                 </div>
-                
-                <div class="game-info">
-                    <div class="turn-info" id="turn-info">Player 1's Turn</div>
-                    <div class="action-log" id="action-log">
-                        <table id="action-log-table" style="width:100%; margin-top:10px; border-collapse:collapse; background:#f9f9f9; border:1px solid #ccc; font-size:0.95em;">
-                            <tr>
-                                <th>Player</th>
-                                <th>Roll</th>
-                                <th>Action</th>
-                                <th>From</th>
-                                <th>To</th>
-                                <th>Card/Detail</th>
-                                <th>Points Change</th>
-                                <th>Bank Balance</th>
-                                <th>Trade With</th>
-                                <th>Trade Old Role</th>
-                                <th>Trade New Role</th>
-                                <th>Purchase Item</th>
-                                <th>Purchase Cost</th>
-                                <th>Purchase Optimal</th>
-                                <th>Forfeit</th>
-                                <th>Skip</th>
-                                <th>Extra</th>
-                            </tr>
-                        </table>
-                    </div>
-                </div>
-                
-                <div>
-                    <button class="btn btn-success" id="auto-play">Auto Play</button>
-                    <button class="btn btn-primary" id="reset-game">New Game</button>
-                </div>
+            </div>
+            
+            <div>
+                <button class="btn btn-success" id="auto-play">Auto Play</button>
+                <button class="btn btn-primary" id="reset-game">New Game</button>
             </div>
         </div>
     </div>
