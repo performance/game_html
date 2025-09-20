@@ -144,7 +144,7 @@ export function updateBoard() {
                 info.innerHTML = `<div style="text-align:center; font-size:1.2em; color:#333; padding:10px;">
                     <strong>Current Player:</strong> ${currentPlayer.name} (${currentPlayer.role})<br>
                     <strong>Points:</strong> ${currentPlayer.points}<br>
-                    <strong>Turn:</strong> ${gameState.turnCount + 1}
+                    <strong>Turn:</strong> ${gameState.turnCount}
                 </div>`;
             }
         }
