@@ -120,8 +120,6 @@ export function autoPlay() {
                     buyButtons[0]?.click() || skipButton.click();
                 } else if (player.strategy === 'random') {
                     (Math.random() < 0.5 ? buyButtons[0] : skipButton)?.click();
-                } else {
-                    skipButton.click();
                 }
             }
 
@@ -140,8 +138,6 @@ export function autoPlay() {
                     tradeButtons[0]?.click() || skipTradeButton.click();
                 } else if (player.strategy === 'random') {
                     (Math.random() < 0.5 ? tradeButtons[0] : skipTradeButton)?.click();
-                } else {
-                    skipTradeButton.click();
                 }
             }
         }
