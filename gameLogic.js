@@ -2,51 +2,62 @@ import { gameState, config, getNextActivePlayer, getFirstActivePlayer, resetGame
 import { updateBoard, logAction, showTradeModal, showMultiPurchaseModal, endGame } from './ui.js';
 import { boardSpaces, actionCards, accomplishments, accomplishmentCosts, generations } from './constants.js';
 
+export function advanceTurn() {
+    const next = getNextActivePlayer(gameState.currentPlayer);
+    if (next === -1) {
+        endGame(null); // Or handle game over with no active players
+        return;
+    }
+    setNextPlayer(next);
+
+    if (next === getFirstActivePlayer()) {
+        incrementTurnCount();
+        resetSerialNo();
+    } else {
+        incrementSerialNo();
+    }
+    updateBoard();
+}
+
 export function rollDice() {
     if (gameState.gameEnded) return;
-    // Always set currentPlayer to next active if inactive
 
-    if (!gameState.players[gameState.currentPlayer].active) {
-        const nextIdx = getNextActivePlayer(gameState.currentPlayer);
-        if (nextIdx === -1) return; // No active players
-        gameState.currentPlayer = nextIdx;
+    const currentPlayer = getCurrentPlayer();
+    if (!currentPlayer.active) {
+        logAction({
+            playerId: currentPlayer.id,
+            action: 'skip',
+            detail: 'Player is inactive'
+        });
+        advanceTurn();
+        return;
     }
+
     const diceRoll = Math.floor(Math.random() * 6) + 1;
     gameState.diceRoll = diceRoll;
     document.getElementById('dice').textContent = diceRoll;
-    // Move player
-    const player = gameState.players[gameState.currentPlayer];
-    const oldPosition = player.position;
-    player.position = (oldPosition + diceRoll) % 24;
+
+    const oldPosition = currentPlayer.position;
+    currentPlayer.position = (oldPosition + diceRoll) % 24;
+
     logAction({
-        playerId: player.id,
+        playerId: currentPlayer.id,
         roll: diceRoll,
         action: 'move',
         from: oldPosition,
-        to: player.position,
-        detail: '',
-        pointsChange: '',
-        bankBalance: player.points
+        to: currentPlayer.position,
+        bankBalance: currentPlayer.points
     });
-    // Handle space action
-    handleSpaceAction(player);
-    updateBoard();
-    // Check for winner
-    if (player.accomplishments.size === 4) {
-        endGame(player);
+
+    handleSpaceAction(currentPlayer);
+
+    if (currentPlayer.accomplishments.size === 4) {
+        endGame(currentPlayer);
         return;
     }
-    // Next player (skip inactive)
-    const next = getNextActivePlayer(gameState.currentPlayer);
-    if (next === -1) return; // No active players
-    gameState.currentPlayer = next;
-    gameState.serialNo++;
-    // If all active players have played, increment turn number and reset serialNo
-    if (gameState.currentPlayer === getFirstActivePlayer()) {
-        gameState.turnCount++;
-        gameState.serialNo = 1;
-    }
-    updateBoard();
+
+    // End of turn, advance to the next player
+    advanceTurn();
 }
 
 export function handleSpaceAction(player) {
