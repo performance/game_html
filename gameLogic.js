@@ -1,4 +1,4 @@
-import { gameState, config, getNextActivePlayer, getFirstActivePlayer, resetGameStat } from './state.js';
+import { gameState, config, getNextActivePlayer, getFirstActivePlayer, resetGameStat, getCurrentPlayer, setNextPlayer, incrementTurnCount, resetSerialNo } from './state.js';
 import { updateBoard, logAction, showTradeModal, showMultiPurchaseModal, endGame } from './ui.js';
 import { boardSpaces, actionCards, accomplishments, accomplishmentCosts, generations } from './constants.js';
 
