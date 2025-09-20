@@ -49,6 +49,8 @@ export function rollDice() {
         bankBalance: currentPlayer.points
     });
 
+    updateBoard();
+
     const modalShown = handleSpaceAction(currentPlayer);
 
     if (currentPlayer.accomplishments.size === 4) {
