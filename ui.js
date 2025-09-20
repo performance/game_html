@@ -99,10 +99,20 @@ export function updateBoard() {
         };
         token.textContent = icons[player.role] || player.id;
         token.style.fontSize = '1.5em'; // to make the icon bigger
+
+        const colors = {
+            boomer: '#2196f3',
+            genX: '#e91e63',
+            millennial: '#ff9800',
+            genZ: '#4caf50'
+        };
+        token.style.backgroundColor = colors[player.role];
+        token.style.color = 'white'; // Make icon white for better contrast
+
         // Position multiple tokens
         const existingTokens = space.querySelectorAll('.player-token').length;
         token.style.left = `${5 + existingTokens * 25}px`;
-        token.style.top = '5px';
+        token.style.bottom = '5px'; // Position at the bottom
         space.appendChild(token);
     });
     
