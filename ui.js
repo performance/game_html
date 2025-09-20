@@ -172,23 +172,11 @@ export function logAction({
         const row = document.createElement('tr');
         row.innerHTML = `
             <td>${serial}</td>
-            <td>${playerId !== undefined ? playerId + 1 : ''}</td>
-            <td>${roll !== undefined ? roll : ''}</td>
+            <td>${playerId !== undefined ? gameState.players[playerId].name : ''}</td>
             <td>${action || ''}</td>
-            <td>${from !== undefined ? from : ''}</td>
-            <td>${to !== undefined ? to : ''}</td>
             <td>${detail || ''}</td>
             <td>${pointsChange !== undefined ? pointsChange : ''}</td>
             <td>${bankBalance !== undefined ? bankBalance : ''}</td>
-            <td>${tradeWith !== undefined ? tradeWith : ''}</td>
-            <td>${tradeOldRole !== undefined ? tradeOldRole : ''}</td>
-            <td>${tradeNewRole !== undefined ? tradeNewRole : ''}</td>
-            <td>${purchaseItem !== undefined ? purchaseItem : ''}</td>
-            <td>${purchaseCost !== undefined ? purchaseCost : ''}</td>
-            <td>${purchaseOptimal !== undefined ? purchaseOptimal : ''}</td>
-            <td>${forfeit !== undefined ? forfeit : ''}</td>
-            <td>${skip !== undefined ? skip : ''}</td>
-            <td>${extra !== undefined ? extra : ''}</td>
         `;
         logTable.appendChild(row);
         // Auto-scroll to bottom (for table inside scrollable div)

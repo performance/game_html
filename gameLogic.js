@@ -246,24 +246,12 @@ export function resetGame() {
     const logTable = document.getElementById('action-log-table');
     if (logTable) {
         logTable.innerHTML = `<tr>
-            <th>Turn.Serial</th>
+            <th>Turn</th>
             <th>Player</th>
-            <th>Roll</th>
             <th>Action</th>
-            <th>From</th>
-            <th>To</th>
-            <th>Card/Detail</th>
-            <th>Points Change</th>
-            <th>Bank Balance</th>
-            <th>Trade With</th>
-            <th>Trade Old Role</th>
-            <th>Trade New Role</th>
-            <th>Purchase Item</th>
-            <th>Purchase Cost</th>
-            <th>Purchase Optimal</th>
-            <th>Forfeit</th>
-            <th>Skip</th>
-            <th>Extra</th>
+            <th>Details</th>
+            <th>Points</th>
+            <th>Balance</th>
         </tr>`;
     }
     document.getElementById('board-center-display').style.display = 'none';
