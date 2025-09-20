@@ -95,3 +95,22 @@ export function resetGameStat() {
     gameState.serialNo = 1;
     resetLogEntries();
 }
+
+export function getFirstActivePlayer() {
+    for (let i = 0; i < gameState.players.length; i++) {
+        if (gameState.players[i].active) {
+            return i;
+        }
+    }
+    return 0; // Should not happen if there's at least one active player
+}
+
+export function getNextActivePlayer(currentIdx) {
+    for (let i = 1; i <= gameState.players.length; i++) {
+        const idx = (currentIdx + i) % gameState.players.length;
+        if (gameState.players[idx].active) {
+            return idx;
+        }
+    }
+    return -1; // No active players
+}
