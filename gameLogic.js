@@ -111,6 +111,7 @@ export function handleSpaceAction(player) {
                 pointsChange: config.incomeAmount,
                 bankBalance: player.points
             });
+            updateBoard();
         } else {
             logAction({
                 playerId: player.id,
