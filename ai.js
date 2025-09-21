@@ -16,11 +16,10 @@ function findOptimalTrade(player, tradeButtons) {
     let bestSavings = 0;
 
     for (let i = 0; i < tradeButtons.length; i++) {
-        const onclickAttr = tradeButtons[i].getAttribute('onclick');
-        const match = onclickAttr.match(/executeTrade\(\s*\d+\s*,\s*(\d+)\s*\)/);
-        if (!match) continue;
+        // CHANGED: Get the other player's ID from the dataset
+        const otherId = parseInt(tradeButtons[i].dataset.tradeId);
+        if (isNaN(otherId)) continue;
 
-        const otherId = parseInt(match[1]);
         const otherPlayer = gameState.players.find(p => p.id === otherId);
         if (!otherPlayer) continue;
 
@@ -42,6 +41,7 @@ function findOptimalTrade(player, tradeButtons) {
 
     return bestTradeIdx;
 }
+
 
 export function autoPlay() {
     if (autoPlayActive) {
@@ -85,46 +85,52 @@ export function autoPlay() {
 
         const player = getCurrentPlayer();
 
-
         const boardCenter = document.getElementById('board-center-display');
         let modalHandled = false;
         if (boardCenter && boardCenter.style.display === 'flex') {
-            const buyButtons = Array.from(boardCenter.querySelectorAll('.btn-success[onclick*="executePurchase"]'));
-            const skipButton = boardCenter.querySelector('.btn[onclick="skipPurchase()"]');
+            // --- AI PURCHASE LOGIC ---
+            // CHANGED: Selector now uses data-attributes
+            const buyButtons = Array.from(boardCenter.querySelectorAll('.btn-success[data-purchase-id]'));
+            const skipButton = boardCenter.querySelector('.skip-purchase-btn');
 
             if (buyButtons.length > 0 || skipButton) {
                 modalHandled = true;
                 if (player.strategy === 'optimal') {
                     let optimalBuys = [];
                     buyButtons.forEach(button => {
-                        const onclickAttr = button.getAttribute('onclick');
-                        const match = onclickAttr.match(/executePurchase\(\s*\d+\s*,\s*'(.*?)'\s*,\s*(\d+)\s*\)/);
-                        if (match) {
-                            const accomplishment = match[1];
-                            const cost = parseInt(match[2]);
-                            const allCosts = Object.values(accomplishmentCosts).map(roleCosts => roleCosts[accomplishment]);
-                            const minCost = Math.min(...allCosts);
-                            if (cost === minCost) {
-                                optimalBuys.push({ button, cost });
-                            }
+                        // CHANGED: Get accomplishment info from dataset (much cleaner!)
+                        const accomplishment = button.dataset.purchaseId.split('-')[1];
+                        const cost = parseInt(button.dataset.purchaseCost);
+
+                        const allCosts = Object.values(accomplishmentCosts).map(roleCosts => roleCosts[accomplishment]);
+                        const minCost = Math.min(...allCosts);
+                        if (cost === minCost) {
+                            optimalBuys.push({ button, cost });
                         }
                     });
 
                     if (optimalBuys.length > 0) {
-                        optimalBuys.sort((a, b) => a.cost - b.cost);
-                        optimalBuys[0].button.click();
+                        let sortedOptimalBuys = optimalBuys.toSorted((a, b) => a.cost - b.cost )
+                        sortedOptimalBuys[0].button.click();
+
+                        // optimalBuys.sort((a, b) => a.cost - b.cost)[0].button.click();
                     } else {
                         skipButton.click();
                     }
                 } else if (player.strategy === 'greedy') {
                     buyButtons[0]?.click() || skipButton.click();
                 } else if (player.strategy === 'random') {
-                    (Math.random() < 0.5 ? buyButtons[0] : skipButton)?.click();
+                    (Math.random() < 0.5 && buyButtons.length > 0 ? buyButtons[0] : skipButton)?.click();
+                } else {
+                    skipButton?.click();
                 }
             }
 
-            const tradeButtons = Array.from(boardCenter.querySelectorAll('.btn-primary[onclick*="executeTrade"]'));
-            const skipTradeButton = boardCenter.querySelector('.btn[onclick="skipTrade()"]');
+            // --- AI TRADE LOGIC ---
+            // CHANGED: Selector now uses data-attributes
+            const tradeButtons = Array.from(boardCenter.querySelectorAll('.btn-primary[data-trade-id]'));
+            const skipTradeButton = boardCenter.querySelector('.skip-trade-btn');
+            
             if (tradeButtons.length > 0 || skipTradeButton) {
                 modalHandled = true;
                 if (player.strategy === 'optimal') {
@@ -137,7 +143,9 @@ export function autoPlay() {
                 } else if (player.strategy === 'greedy') {
                     tradeButtons[0]?.click() || skipTradeButton.click();
                 } else if (player.strategy === 'random') {
-                    (Math.random() < 0.5 ? tradeButtons[0] : skipTradeButton)?.click();
+                    (Math.random() < 0.5 && tradeButtons.length > 0 ? tradeButtons[0] : skipTradeButton)?.click();
+                } else {
+                    skipTradeButton?.click();
                 }
             }
         }

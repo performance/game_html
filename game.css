@@ -261,24 +261,26 @@ body {
     background: transparent; /* keep interior transparent while showing border */
     padding: 2px;
     border-radius: 6px;
-    border: 2px dashed rgba(33,150,243,0.95); /* visible dashed blue border for debugging */
+    /* border: 2px dashed rgba(33,150,243,0.95); visible dashed blue border for debugging */
     z-index: 12; /* above board contents so border is clearly visible */
 }
 .coin-slot {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: rgba(33,150,243,0.15); /* debug: visible blue slot */
-    border: 1px solid rgba(33,150,243,0.6);
+    /* background: rgba(33,150,243,0.15);  */
+    /* debug: visible blue slot */
+    /* border: 1px solid rgba(33,150,243,0.6); */
     display: inline-flex;
     align-items: center;
     justify-content: center;
 }
+
 .coin {
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: linear-gradient(180deg, #ffd54f, #ffb300);
+    /* background: linear-gradient(180deg, #ffd54f, #ffb300); */
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -300,8 +302,8 @@ body {
     border-radius: 6px;
     z-index: 13; /* above coin-holder */
     /* debug: make player-holder visible */
-    border: 2px dashed rgba(255,87,34,0.95);
-    background: rgba(255,87,34,0.06);
+    /* border: 2px dashed rgba(255,87,34,0.95); */
+    /* background: rgba(255,87,34,0.06); */
 }
 .player-slot {
     width: 18px;
@@ -312,8 +314,8 @@ body {
     box-sizing: border-box;
     border-radius: 50%;
     /* debug: visible slot */
-    background: rgba(255,87,34,0.12);
-    border: 1px solid rgba(255,87,34,0.6);
+    /* background: rgba(255,87,34,0.12); */
+    /* border: 1px solid rgba(255,87,34,0.6); */
 }
 .rack-token {
     width: 16px;
@@ -326,8 +328,8 @@ body {
     line-height: 1;
     padding: 0;
     margin: 0;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
-    border: 1px solid rgba(0,0,0,0.2);
+    /* box-shadow: 0 1px 2px rgba(0,0,0,0.2); */
+    /* border: 1px solid rgba(0,0,0,0.2); */
     font-weight: bold;
     transform-origin: center center;
 }
