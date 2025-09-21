@@ -155,6 +155,7 @@ export function handleSpaceAction(player) {
            modalShown = true;
         }
     }
+    handleSocialSecurityTax(player);
     return modalShown;
 }
 
@@ -349,7 +350,9 @@ export function handleSocialSecurityTax(player) {
         const roleHierarchy = { boomer: 0, genX: 1, millennial: 2, genZ: 3 };
         let totalTax = 0;
         playersOnSpace.forEach(otherPlayer => {
-            const distance = roleHierarchy[otherPlayer.role] - roleHierarchy[player.role];
+            const playerRank = roleHierarchy[player.role];
+            const otherPlayerRank = roleHierarchy[otherPlayer.role];
+            const distance = playerRank - otherPlayerRank;
             if (distance > 0) {
                 const tax = distance * 100;
                 if (player.points >= tax) {
@@ -373,7 +376,7 @@ export function handleSocialSecurityTax(player) {
                         action: 'tax',
                         from: '',
                         to: '',
-                        detail: `Couldn't pay ${tax} to ${otherPlayer.name} (forfeit)`,
+                        detail: `Couldn't pay ${tax} to ${otherPlayer.name} (Dance)`,
                         pointsChange: 0,
                         bankBalance: player.points
                     });
