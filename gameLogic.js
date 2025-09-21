@@ -35,7 +35,11 @@ export function rollDice() {
 
     const diceRoll = Math.floor(Math.random() * 6) + 1;
     gameState.diceRoll = diceRoll;
-    document.getElementById('dice').textContent = diceRoll;
+    const diceEl = document.getElementById('dice');
+    diceEl.textContent = diceRoll;
+
+    diceEl.classList.add('rolling');
+    setTimeout(() => diceEl.classList.remove('rolling'), 500); // Duration matches animation
 
     const oldPosition = currentPlayer.position;
     currentPlayer.position = (oldPosition + diceRoll) % 24;
@@ -266,22 +270,49 @@ export function skipPurchase() {
 }
 
 export function resetGame() {
-    resetGameStat();
+    resetGameStat(); // This sets up the new shuffled state
     document.getElementById('dice').textContent = '?';
-    // Reset log table
+    
+    // Clear and re-initialize the log table header
     const logTable = document.getElementById('action-log-table');
     if (logTable) {
-        logTable.innerHTML = `<tr>
-            <th>Turn</th>
+        logTable.innerHTML = `<thead><tr>
+            <th>Turn.S</th>
             <th>Player</th>
+            <th>Roll</th>
             <th>Action</th>
+            <th>From</th>
+            <th>To</th>
             <th>Details</th>
-            <th>Points</th>
+            <th>+/-</th>
             <th>Balance</th>
-        </tr>`;
+            <th>Trade With</th>
+            <th>Old Role</th>
+            <th>New Role</th>
+            <th>Item</th>
+            <th>Cost</th>
+            <th>Optimal?</th>
+        </tr></thead><tbody></tbody>`; // Add thead and tbody
     }
+    
+    // --- ADDED: Log the initial game state ---
+    logAction({
+        action: 'new_game',
+        detail: `Game started. Purse: ${config.initialPurse}, Income: ${config.incomeAmount}, Trade Bonus: ${config.tradeBonus}`
+    });
+
+    gameState.players.forEach(player => {
+        logAction({
+            playerId: player.id,
+            action: 'initial_state',
+            detail: `Assigned role: ${player.role}. Starts at position ${player.position}.`,
+            bankBalance: player.points
+        });
+    });
+    // --- END of ADDED section ---
+
     document.getElementById('board-center-display').style.display = 'none';
-    initializeBoard();
+    initializeBoard(); // This calls updateBoard()
 }
 
 export function cheapestRemainingAccomplishment(player) {

@@ -1,5 +1,5 @@
 import { boardSpaces, accomplishmentCosts, accomplishments } from './constants.js';
-import { gameState, config, addCoinToSpace, removeCoinFromSpace } from './state.js';
+import { gameState, config, addCoinToSpace, removeCoinFromSpace, setGameEnded } from './state.js';
 import {  executePurchase, skipPurchase, executeTrade, skipTrade } from './gameLogic.js';
 
 // Helper: determine which side class a space index belongs to
@@ -304,39 +304,41 @@ export function logAction({
     playerId, roll, action, from, to, detail, pointsChange, bankBalance,
     tradeWith, tradeOldRole, tradeNewRole,
     purchaseItem, purchaseCost, purchaseOptimal,
-    forfeit, skip, extra
 }) {
-    // Store entry for CSV
+    // 1. Store the full, structured entry for potential CSV export or replay
     const serial = `${gameState.turnCount}.${gameState.serialNo}`;
     gameState.logEntries.push({
-        serial,
-        playerId, roll, action, from, to, detail, pointsChange, bankBalance,
-        tradeWith, tradeOldRole, tradeNewRole,
-        purchaseItem, purchaseCost, purchaseOptimal,
-        forfeit, skip, extra
+        serial, playerId, roll, action, from, to, detail, pointsChange, bankBalance,
+        tradeWith, tradeOldRole, tradeNewRole, purchaseItem, purchaseCost, purchaseOptimal,
     });
-    // Add row to table
-    const logTable = document.getElementById('action-log-table');
+
+    // 2. Render the full data into the log table
+    const logTable = document.getElementById('action-log-table').getElementsByTagName('tbody')[0];
     if (logTable) {
-        const row = document.createElement('tr');
+        const row = logTable.insertRow(); // A better way to add rows
         row.innerHTML = `
             <td>${serial}</td>
-            <td>${playerId !== undefined ? gameState.players[playerId].name : ''}</td>
+            <td>${playerId !== undefined ? gameState.players[playerId].name : 'SYSTEM'}</td>
+            <td>${roll || ''}</td>
             <td>${action || ''}</td>
-            <td>${detail || ''}</td>
+            <td>${from !== undefined ? from : ''}</td>
+            <td>${to !== undefined ? to : ''}</td>
+            <td style="max-width: 200px; white-space: normal;">${detail || ''}</td>
             <td>${pointsChange !== undefined ? pointsChange : ''}</td>
             <td>${bankBalance !== undefined ? bankBalance : ''}</td>
+            <td>${tradeWith || ''}</td>
+            <td>${tradeOldRole || ''}</td>
+            <td>${tradeNewRole || ''}</td>
+            <td>${purchaseItem || ''}</td>
+            <td>${purchaseCost || ''}</td>
+            <td>${purchaseOptimal || ''}</td>
         `;
-        logTable.appendChild(row);
-        // Auto-scroll to bottom (for table inside scrollable div)
-        if (logTable.parentElement && logTable.parentElement.scrollHeight > 0) {
-            logTable.parentElement.scrollTop = logTable.parentElement.scrollHeight;
-        } else {
-            logTable.scrollTop = logTable.scrollHeight;
-        }
+
+        // Auto-scroll logic
+        const logContainer = document.getElementById('action-log');
+        logContainer.scrollTop = logContainer.scrollHeight;
     }
 }
-
 // Show trade modal
 export function showTradeModal(player) {
     const boardCenter = document.getElementById('board-center-display');
@@ -401,10 +403,29 @@ export function showMultiPurchaseModal(player, available) {
 
 // End game
 export function endGame(winner) {
-    gameState.gameEnded = true;
-    
+    // gameState.gameEnded = true;
+    if (gameState.gameEnded) return; // Prevent multiple calls
+    setGameEnded(true); // Use the setter from state.js
+
+
     const boardCenter = document.getElementById('board-center-display');
     
+    // --- ADDED: Log the game over event ---
+    if (winner) {
+        logAction({
+            playerId: winner.id,
+            action: 'game_over',
+            detail: `${winner.name} wins with ${winner.points} points!`,
+            bankBalance: winner.points
+        });
+    } else {
+        logAction({
+            action: 'game_over',
+            detail: 'Game ended. No active players remaining.'
+        });
+    }
+    // --- END of ADDED section ---
+
     // Calculate winner's strategy efficiency
     const totalCost = Array.from(winner.accomplishments).reduce((sum, acc) => {
         return sum + accomplishmentCosts[winner.role][acc];
